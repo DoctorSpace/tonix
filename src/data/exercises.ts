@@ -19,6 +19,7 @@ export interface Exercise {
   pictureNote?: string;
   custom?: boolean;
   removed?: boolean;
+  updatedAt?: string;
 }
 
 export const exercises: Exercise[] = [

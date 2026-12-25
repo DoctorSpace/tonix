@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
+import { DriveCard } from '../components/DriveCard';
 import { Icon } from '../components/icons';
 import { PlanEditor } from '../components/PlanEditor';
 import { Segmented } from '../components/Segmented';
+import { driveConfigured } from '../lib/drive';
 import { formatWeight } from '../lib/volume';
 import { useApp } from '../state';
 
 export function InventoryPage() {
-  const { state, dispatch } = useApp();
+  const { state, dispatch, drive } = useApp();
   const { dumbbells } = state.inventory;
   const [weight, setWeight] = useState('');
 
@@ -76,6 +78,8 @@ export function InventoryPage() {
         </form>
       </section>
 
+      {driveConfigured && <DriveCard />}
+
       <section className="card stack">
         <h2 className="title">
           <Icon name="theme" />
@@ -97,7 +101,11 @@ export function InventoryPage() {
           <Icon name="reset" />
           Сброс
         </h2>
-        <p className="muted">Данные хранятся только в этом браузере, копии нигде нет.</p>
+        <p className="muted">
+          {drive.email
+            ? 'Данные сотрутся в этом браузере, на Google Drive и на других подключённых устройствах.'
+            : 'Данные хранятся только в этом браузере, другие устройства их не получают.'}
+        </p>
         <button className="button secondary" onClick={reset}>
           Стереть дневник
         </button>

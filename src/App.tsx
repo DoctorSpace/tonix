@@ -13,7 +13,7 @@ const links = [
 ] as const;
 
 export function Layout() {
-  const { state, saveFailed } = useApp();
+  const { state, saveFailed, drive } = useApp();
   const { pathname } = useLocation();
   const { theme } = state.settings;
   const lastSet = state.sets.at(-1);
@@ -44,6 +44,23 @@ export function Layout() {
         <p className="card" role="alert">
           Браузер не даёт сохранить данные. Новые записи пропадут, когда закроешь вкладку.
         </p>
+      )}
+      {drive.email && drive.problem && (
+        <div className="card stack" role="alert">
+          {drive.problem === 'signin' ? (
+            <>
+              <p>Вход в Google истёк. Новые записи пока только в этом браузере.</p>
+              <button className="button" onClick={drive.connect}>
+                Войти и сохранить на диск
+              </button>
+            </>
+          ) : (
+            <p>
+              Не получилось сохранить на Google Drive. Записи целы в этом браузере, приложение
+              попробует снова, когда ты вернёшься на вкладку или что-то запишешь.
+            </p>
+          )}
+        </div>
       )}
       <main key={pathname}>
         <Outlet />

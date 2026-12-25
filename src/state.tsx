@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -9,7 +10,9 @@ import {
 } from 'react';
 import { exercises as library, type Exercise, type Target } from './data/exercises';
 import { changeSchedule, removeHabit, streakAfterWorkout } from './lib/date';
+import { isSame, mergeState, type SyncedState } from './lib/merge';
 import { STORAGE_PREFIX, useLocalStorage } from './lib/storage';
+import { useDrive } from './lib/useDrive';
 
 export type Theme = 'light' | 'dark';
 
@@ -38,15 +41,19 @@ export interface Habit {
   lastCompleted?: string;
   /** Удалённая тренировка остаётся в данных: на ней может держаться серия */
   removed?: boolean;
+  /** Последняя правка плана; завершённая тренировка его не меняет */
+  updatedAt?: string;
 }
 
 export interface AppState {
-  inventory: { dumbbells: number[] };
+  inventory: { dumbbells: number[]; updatedAt?: string };
   habits: Habit[];
   sets: WorkoutSet[];
   settings: { theme: Theme };
   /** Упражнения, которые добавил пользователь */
   exercises: Exercise[];
+  /** Когда дневник стёрли: более старые записи с других устройств не возвращаются */
+  resetAt?: string;
 }
 
 type Action =
@@ -61,6 +68,7 @@ type Action =
   | { type: 'setDumbbells'; dumbbells: number[] }
   | { type: 'setSettings'; settings: Partial<AppState['settings']> }
   | { type: 'load'; state: AppState }
+  | { type: 'merge'; remote: SyncedState }
   | { type: 'reset' };
 
 const STATE_KEY = `${STORAGE_PREFIX}state`;
@@ -109,6 +117,10 @@ const restore = (saved: AppState): AppState => ({
 });
 
 function reducer(state: AppState, action: Action): AppState {
+  const updatedAt = new Date().toISOString();
+  const touch = (habits: Habit[], id: string) =>
+    habits.map((habit) => (habit.id === id ? { ...habit, updatedAt } : habit));
+
   switch (action.type) {
     case 'addSet':
       return { ...state, sets: [...state.sets, action.set] };
@@ -124,47 +136,75 @@ function reducer(state: AppState, action: Action): AppState {
     case 'setSchedule':
       return {
         ...state,
-        habits: changeSchedule(state.habits, action.id, action.schedule, action.day),
+        habits: touch(
+          changeSchedule(state.habits, action.id, action.schedule, action.day),
+          action.id,
+        ),
       };
     case 'addHabit':
       return {
         ...state,
         habits: [
           ...state.habits,
-          { id: action.id, title: 'Новая тренировка', exerciseIds: [], schedule: [], streak: 0 },
+          {
+            id: action.id,
+            title: 'Новая тренировка',
+            exerciseIds: [],
+            schedule: [],
+            streak: 0,
+            updatedAt,
+          },
         ],
       };
     case 'updateHabit':
       return {
         ...state,
         habits: state.habits.map((habit) =>
-          habit.id === action.id ? { ...habit, ...action.changes } : habit,
+          habit.id === action.id ? { ...habit, ...action.changes, updatedAt } : habit,
         ),
       };
     case 'removeHabit':
-      return { ...state, habits: removeHabit(state.habits, action.id, action.day) };
+      return {
+        ...state,
+        habits: touch(removeHabit(state.habits, action.id, action.day), action.id),
+      };
     case 'addExercise':
-      return { ...state, exercises: [...state.exercises, action.exercise] };
+      return { ...state, exercises: [...state.exercises, { ...action.exercise, updatedAt }] };
     case 'removeExercise':
       return {
         ...state,
         // Само упражнение остаётся ради истории в отчёте
         exercises: state.exercises.map((exercise) =>
-          exercise.id === action.id ? { ...exercise, removed: true } : exercise,
+          exercise.id === action.id ? { ...exercise, removed: true, updatedAt } : exercise,
         ),
-        habits: state.habits.map((habit) => ({
-          ...habit,
-          exerciseIds: habit.exerciseIds.filter((id) => id !== action.id),
-        })),
+        habits: state.habits.map((habit) =>
+          habit.exerciseIds.includes(action.id)
+            ? {
+                ...habit,
+                exerciseIds: habit.exerciseIds.filter((id) => id !== action.id),
+                updatedAt,
+              }
+            : habit,
+        ),
       };
     case 'setDumbbells':
-      return { ...state, inventory: { dumbbells: action.dumbbells } };
+      return { ...state, inventory: { dumbbells: action.dumbbells, updatedAt } };
     case 'setSettings':
       return { ...state, settings: { ...state.settings, ...action.settings } };
     case 'load':
       return restore(action.state);
+    case 'merge': {
+      const merged = { ...state, ...mergeState(state, action.remote), settings: state.settings };
+      // Прежний объект не запускает новую синхронизацию
+      return isSame(merged, state) ? state : merged;
+    }
     case 'reset':
-      return initialState;
+      return {
+        ...initialState,
+        inventory: { ...initialState.inventory, updatedAt },
+        habits: initialState.habits.map((habit) => ({ ...habit, updatedAt })),
+        resetAt: updatedAt,
+      };
   }
 }
 
@@ -175,6 +215,7 @@ interface AppContextValue {
   exercises: Exercise[];
   exerciseById: Map<string, Exercise>;
   saveFailed: boolean;
+  drive: ReturnType<typeof useDrive>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -196,12 +237,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const value = useMemo(() => {
+  const onRemote = useCallback((remote: SyncedState) => dispatch({ type: 'merge', remote }), []);
+  const drive = useDrive(state, onRemote);
+
+  const catalog = useMemo(() => {
     const exercises = [...library, ...state.exercises];
     const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-    return { state, dispatch, exercises, exerciseById, saveFailed };
-  }, [state, saveFailed]);
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+    return { exercises, exerciseById };
+  }, [state.exercises]);
+  return (
+    <AppContext.Provider value={{ state, dispatch, ...catalog, saveFailed, drive }}>
+      {children}
+    </AppContext.Provider>
+  );
 }
 
 export function useApp() {
