@@ -1,0 +1,54 @@
+.wrap {
+  position: relative;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.silhouette {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+
+.muscle {
+  fill: var(--accent);
+  fill-opacity: var(--intensity);
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  cursor: pointer;
+  outline: none;
+}
+
+.muscle:hover,
+.active {
+  stroke: var(--text);
+}
+
+.muscle:focus-visible {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.caption {
+  fill: var(--muted);
+  font: 16px var(--font-body);
+  text-anchor: middle;
+}
+
+.tooltip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - var(--space-1)));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}

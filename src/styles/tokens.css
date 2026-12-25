@@ -1,0 +1,48 @@
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f3ee;
+  --text: #1a1a1a;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121212;
+  --text: #ededed;
+}
+
+/* Производные пересчитываются там же, где задана тема */
+:root,
+[data-theme] {
+  /* Акцент только для заливок и графики: как мелкий текст он не проходит 4.5:1 */
+  --accent: #e4572e;
+  --on-accent: #1a1a1a;
+  --tint: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  --muted: color-mix(in srgb, var(--text) 70%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 18%, var(--bg));
+  --line-strong: color-mix(in srgb, var(--text) 50%, var(--bg));
+}
+
+:root {
+  --font-heading: Georgia, 'PT Serif', serif;
+  --font-body: system-ui, sans-serif;
+  --size-body: 16px;
+  --size-display: 32px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius: 8px;
+  --content: 640px;
+  --motion: 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
+}
