@@ -1,49 +1,51 @@
-import { useEffect, useRef } from 'react';
-import { formatDay } from '../lib/date';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { formatDay, parseDay } from '../lib/date';
 
 interface Props {
-  days: { day: string; value: number }[];
+  /** Без value день пустой, выбрать его нельзя */
+  days: { day: string; value?: number; label: string }[];
   format: (value: number) => string;
+  selected?: string;
+  /** Повторное нажатие снимает выбор */
+  onSelect: (day?: string) => void;
 }
 
-export function BarChart({ days, format }: Props) {
+export function BarChart({ days, format, selected, onSelect }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
-  const max = Math.max(...days.map(({ value }) => value));
+  const max = Math.max(...days.map(({ value = 0 }) => value));
 
   useEffect(() => {
     scroller.current?.scrollTo(scroller.current.scrollWidth, 0);
   }, [days.length]);
 
   return (
-    <figure className="chart">
+    <figure>
       <p className="muted numeric">Максимум за день: {format(max)}</p>
       <div
         ref={scroller}
-        className="chart-scroll"
-        tabIndex={0}
+        className={selected ? 'bars picked' : 'bars'}
         role="group"
-        aria-label="График объёма по дням"
+        aria-label="Выбор дня на графике"
       >
-        <svg
-          viewBox={`0 0 ${days.length} 100`}
-          preserveAspectRatio="none"
-          style={{ minWidth: days.length * 8 }}
-          role="img"
-          aria-label={`Объём по дням, максимум ${format(max)}`}
-        >
-          {days.map(({ day, value }, i) => {
-            const height = max ? (value / max) * 100 : 0;
-            return (
-              <rect key={day} x={i + 0.15} y={100 - height} width={0.7} height={height}>
-                <title>{`${formatDay(day)}: ${format(value)}`}</title>
-              </rect>
-            );
-          })}
-        </svg>
+        {days.map(({ day, value, label }) => (
+          <button
+            key={day}
+            type="button"
+            className="bar numeric"
+            disabled={value === undefined}
+            aria-pressed={day === selected}
+            aria-label={`${formatDay(day)}: ${label}`}
+            title={`${formatDay(day)}: ${label}`}
+            style={{ '--share': max ? (value ?? 0) / max : 0 } as CSSProperties}
+            onClick={() => onSelect(day === selected ? undefined : day)}
+          >
+            <span>{parseDay(day).getDate()}</span>
+          </button>
+        ))}
       </div>
       <figcaption className="muted">
-        <span>{formatDay(days[0].day)}</span>
-        {days.length > 1 && <span>{formatDay(days[days.length - 1].day)}</span>}
+        {formatDay(days[0].day)}
+        {days.length > 1 && ` – ${formatDay(days[days.length - 1].day)}`}
       </figcaption>
     </figure>
   );

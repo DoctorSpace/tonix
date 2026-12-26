@@ -21,6 +21,7 @@ export interface WorkoutSet {
   exerciseId: string;
   habitId?: string;
   weightKg: number;
+  /** 0 — подход пропущен */
   reps: number;
   completedAt: string;
 }
@@ -93,7 +94,7 @@ const initialState: AppState = {
     {
       id: 'c',
       title: 'Тренировка C',
-      exerciseIds: ['squat', 'romanian-deadlift', 'lunge', 'calf-raise', 'weighted-crunch'],
+      exerciseIds: ['squat', 'romanian-deadlift', 'lunge', 'calf-raise'],
       schedule: [5],
       streak: 0,
     },
@@ -105,10 +106,19 @@ const initialState: AppState = {
   },
 };
 
-/** Дополняет данные прошлой версии: там у подходов не было тренировки, а упражнения не повторялись */
+const retired = new Set(library.filter(({ removed }) => removed).map(({ id }) => id));
+
+/**
+ * Дополняет данные прошлой версии: там у подходов не было тренировки, а упражнения не повторялись.
+ * Убирает из плана встроенные упражнения, которых больше нет
+ */
 const restore = (saved: AppState): AppState => ({
   ...initialState,
   ...saved,
+  habits: saved.habits.map((habit) => ({
+    ...habit,
+    exerciseIds: habit.exerciseIds.filter((id) => !retired.has(id)),
+  })),
   sets: saved.sets.map((set) => ({
     ...set,
     habitId:
@@ -194,7 +204,11 @@ function reducer(state: AppState, action: Action): AppState {
     case 'load':
       return restore(action.state);
     case 'merge': {
-      const merged = { ...state, ...mergeState(state, action.remote), settings: state.settings };
+      const merged = restore({
+        ...state,
+        ...mergeState(state, action.remote),
+        settings: state.settings,
+      });
       // Прежний объект не запускает новую синхронизацию
       return isSame(merged, state) ? state : merged;
     }

@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../state';
-import { download, loadGoogle, signIn, SignInRequired, upload, type DriveAccount } from './drive';
+import {
+  download,
+  explainSignIn,
+  loadGoogle,
+  signIn,
+  SignInRequired,
+  upload,
+  type DriveAccount,
+} from './drive';
 import { isSame, mergeState, type SyncedState } from './merge';
 import { STORAGE_PREFIX, useLocalStorage } from './storage';
 
@@ -9,6 +17,7 @@ const SAVE_DELAY_MS = 1500;
 export function useDrive(state: AppState, onRemote: (remote: SyncedState) => void) {
   const [account, setAccount] = useLocalStorage<DriveAccount | null>(`${STORAGE_PREFIX}drive`, null);
   const [problem, setProblem] = useState<'signin' | 'error' | null>(null);
+  const [signInError, setSignInError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const latest = useRef(state);
   const queue = useRef(Promise.resolve());
@@ -65,11 +74,13 @@ export function useDrive(state: AppState, onRemote: (remote: SyncedState) => voi
   }, [account, state, onRemote]);
 
   const connect = async () => {
+    setSignInError(null);
     try {
       setAccount(await signIn(account?.email));
       setProblem(null);
     } catch (error) {
       console.error(error);
+      setSignInError(explainSignIn(error));
       setProblem('signin');
     }
   };
@@ -77,8 +88,9 @@ export function useDrive(state: AppState, onRemote: (remote: SyncedState) => voi
   const disconnect = () => {
     setAccount(null);
     setProblem(null);
+    setSignInError(null);
     setSavedAt(null);
   };
 
-  return { email: account?.email, problem, savedAt, connect, disconnect };
+  return { email: account?.email, problem, signInError, savedAt, connect, disconnect };
 }

@@ -12,9 +12,12 @@ export interface Exercise {
   /** Первая группа — основная, остальные помогают */
   muscleGroups: MuscleGroup[];
   equipment: 'dumbbell' | 'bodyweight';
+  movement?: 'push-up' | 'squat';
   defaultSets: number;
   defaultReps: number;
   description: string;
+  /** Упражнение, чей рисунок показывать, если своего нет */
+  picture?: string;
   /** Чем рисунок отличается от упражнения */
   pictureNote?: string;
   custom?: boolean;
@@ -42,7 +45,6 @@ export const exercises: Exercise[] = [
     defaultReps: 10,
     description:
       'Подними гантели к плечам, напряги пресс и ягодицы. Выжми вверх до прямых рук, не прогибаясь в пояснице. Опускай медленнее, чем поднимал.',
-    pictureNote: 'На рисунке вариант сидя, руки двигаются так же.',
   },
   {
     id: 'french-press',
@@ -110,6 +112,7 @@ export const exercises: Exercise[] = [
     name: 'Приседания с гантелями',
     muscleGroups: ['quads', 'glutes'],
     equipment: 'dumbbell',
+    movement: 'squat',
     defaultSets: 3,
     defaultReps: 12,
     description:
@@ -155,9 +158,81 @@ export const exercises: Exercise[] = [
     defaultReps: 15,
     description:
       'Лёжа согни колени и держи гантель у груди. Отрывай от пола только лопатки, поясница прижата. Не тяни подбородок к груди.',
-    pictureNote: 'На рисунке вариант без веса, гантель держи у груди.',
+    // Остаётся в списке ради подходов, которые уже записаны
+    removed: true,
+  },
+  {
+    id: 'push-up',
+    name: 'Отжимания',
+    muscleGroups: ['chest', 'triceps', 'shoulders'],
+    equipment: 'bodyweight',
+    movement: 'push-up',
+    defaultSets: 3,
+    defaultReps: 10,
+    description:
+      'Ладони чуть шире плеч, тело — прямая линия от макушки до пяток. Опускайся, пока грудь почти не коснётся пола, локти держи под углом около 45° к корпусу. Поясницу не прогибай.',
+  },
+  {
+    id: 'wide-push-up',
+    name: 'Отжимания широким хватом',
+    muscleGroups: ['chest', 'shoulders', 'triceps'],
+    equipment: 'bodyweight',
+    movement: 'push-up',
+    defaultSets: 3,
+    defaultReps: 10,
+    description:
+      'Поставь ладони заметно шире плеч. Опускайся медленно и не разводи локти выше уровня плеч. Если в плечах неприятно, поставь руки уже.',
+    picture: 'push-up',
+    pictureNote: 'На рисунке обычные отжимания, руки ставь шире.',
+  },
+  {
+    id: 'close-push-up',
+    name: 'Отжимания узким хватом',
+    muscleGroups: ['triceps', 'chest', 'shoulders'],
+    equipment: 'bodyweight',
+    movement: 'push-up',
+    defaultSets: 3,
+    defaultReps: 8,
+    description:
+      'Поставь ладони рядом под грудью. Опускайся, ведя локти вдоль корпуса. Если болят запястья, раздвинь ладони до ширины плеч.',
+  },
+  {
+    id: 'decline-push-up',
+    name: 'Отжимания с ногами на опоре',
+    muscleGroups: ['chest', 'shoulders', 'triceps'],
+    equipment: 'bodyweight',
+    movement: 'push-up',
+    defaultSets: 3,
+    defaultReps: 8,
+    description:
+      'Тяжелее обычных. Поставь носки на устойчивую скамью или диван, ладони на пол чуть шире плеч. Напряги пресс, чтобы поясница не провисала.',
+  },
+  {
+    id: 'bodyweight-squat',
+    name: 'Приседания',
+    muscleGroups: ['quads', 'glutes'],
+    equipment: 'bodyweight',
+    movement: 'squat',
+    defaultSets: 3,
+    defaultReps: 15,
+    description:
+      'Стопы на ширине плеч, руки вытяни вперёд для равновесия. Садись, отводя таз назад, колени направляй по линии носков. Вставай через всю стопу, пятки не отрывай.',
+    picture: 'squat',
+    pictureNote: 'На рисунке вариант с гантелями, ноги двигаются так же.',
   },
 ];
+
+export const exerciseTypes = {
+  dumbbell: 'Гантели',
+  'push-up': 'Отжимания',
+  squat: 'Приседания',
+};
+
+export type ExerciseType = keyof typeof exerciseTypes;
+
+/** Приседания с гантелями относятся сразу к двум типам */
+export const isOfType = ({ equipment, movement }: Exercise, type: ExerciseType) =>
+  equipment === type || movement === type;
 
 export const targetOf = (habit: Habit, exercise: Exercise): Target =>
   habit.targets?.[exercise.id] ?? { sets: exercise.defaultSets, reps: exercise.defaultReps };

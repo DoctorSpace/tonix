@@ -1,19 +1,17 @@
 import { Link } from 'react-router-dom';
 import { HabitCard } from '../components/HabitCard';
+import { LoadHint } from '../components/LoadHint';
 import { StreakDots } from '../components/StreakDots';
 import { Totals } from '../components/Totals';
-import { addDays, currentStreak, dayKey, isScheduled, parseDay } from '../lib/date';
-import { habitSets } from '../lib/volume';
+import { addDays, currentStreak, dayKey, formatLongDay, isScheduled } from '../lib/date';
+import { habitSets, isDone } from '../lib/volume';
 import { useApp } from '../state';
-
-const longDay = (key: string) =>
-  parseDay(key).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export function TodayPage() {
   const { habits: allHabits, sets } = useApp().state;
   const habits = allHabits.filter((habit) => !habit.removed);
   const today = dayKey();
-  const todaySets = sets.filter((set) => dayKey(set.completedAt) === today);
+  const todaySets = sets.filter((set) => isDone(set) && dayKey(set.completedAt) === today);
   const planned = habits.filter((habit) => isScheduled(habit, today) || habit.lastCompleted === today);
 
   const nextDay = [1, 2, 3, 4, 5, 6, 7]
@@ -23,8 +21,12 @@ export function TodayPage() {
 
   return (
     <>
-      <h1>{longDay(today)}</h1>
-      <StreakDots streak={currentStreak(allHabits, today)} />
+      <div className="top stack">
+        <h1>{formatLongDay(today)}</h1>
+        <StreakDots streak={currentStreak(allHabits, today)} />
+      </div>
+
+      <LoadHint />
 
       {planned.map((habit) => {
         const started = habitSets(habit, sets, today).length > 0;
@@ -33,6 +35,7 @@ export function TodayPage() {
           <HabitCard
             key={habit.id}
             habit={habit}
+            active={!done}
             note={done ? 'Сделано' : 'Привычка на сегодня'}
             action={done ? 'Посмотреть итог' : started ? 'Продолжить' : 'Начать'}
           />
@@ -43,7 +46,7 @@ export function TodayPage() {
         (next ? (
           <>
             <p>Сегодня отдых. Гантели скучают, но потерпят.</p>
-            <HabitCard habit={next} note={`Дальше: ${longDay(nextDay)}`} action="Начать сейчас" />
+            <HabitCard habit={next} note={`Дальше: ${formatLongDay(nextDay)}`} action="Начать сейчас" />
           </>
         ) : (
           <>
@@ -54,7 +57,7 @@ export function TodayPage() {
           </>
         ))}
 
-      <section>
+      <section className="stack">
         <h2>Сегодня</h2>
         {todaySets.length > 0 ? (
           <Totals sets={todaySets} />

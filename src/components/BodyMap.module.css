@@ -1,6 +1,6 @@
 .wrap {
   position: relative;
-  max-width: 400px;
+  max-width: 340px;
   margin: 0 auto;
 }
 
@@ -11,16 +11,22 @@
 }
 
 .silhouette {
+  fill: var(--body);
+}
+
+.hit {
   fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 1.5;
+  stroke: transparent;
+  stroke-width: 24;
+  pointer-events: all;
+  cursor: pointer;
 }
 
 .muscle {
   fill: var(--accent);
   fill-opacity: var(--intensity);
-  stroke: var(--line-strong);
-  stroke-width: 1;
+  stroke: var(--panel);
+  stroke-width: 2;
   cursor: pointer;
   outline: none;
 }
@@ -37,7 +43,7 @@
 
 .caption {
   fill: var(--muted);
-  font: 16px var(--font-body);
+  font: 18px var(--font);
   text-anchor: middle;
 }
 

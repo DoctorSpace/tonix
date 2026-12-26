@@ -8,7 +8,13 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: var(--size-body) / 1.5 var(--font-body);
+  font: var(--size-body) / 1.5 var(--font);
+  overflow-wrap: break-word;
+}
+
+::selection {
+  background: var(--action);
+  color: var(--on-action);
 }
 
 h1,
@@ -22,26 +28,39 @@ fieldset {
   padding: 0;
 }
 
+p {
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
 h1,
 h2,
-h3,
-.brand {
-  font-family: var(--font-heading);
+h3 {
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
 h1 {
   font-size: var(--size-display);
-  font-weight: 400;
-  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 h1::first-letter {
   text-transform: uppercase;
 }
 
-h2,
+h2 {
+  font-size: var(--size-title);
+}
+
 h3 {
   font-size: var(--size-body);
+}
+
+/* Название своего упражнения может быть одним длинным словом */
+article h2 {
+  overflow-wrap: anywhere;
 }
 
 a {
@@ -66,7 +85,7 @@ select {
 .layout {
   max-width: var(--content);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) 96px;
+  padding: 0 var(--space-4) var(--space-4);
 }
 
 main,
@@ -92,52 +111,231 @@ main {
 }
 
 header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg);
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--size-title);
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
+.brand svg {
+  color: var(--accent);
+}
+
+/* На телефоне меню открывается кнопкой в шапке, пока оно закрыто, его прячет сам браузер */
 nav {
   position: fixed;
-  inset: auto 0 0;
-  z-index: 1;
-  display: flex;
-  justify-content: space-around;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
+  inset: 60px var(--space-4) auto auto;
+  width: 240px;
+  margin: 0;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  animation: appear var(--motion);
 }
 
 nav a {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: var(--space-2) var(--space-1);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: 12px;
   color: var(--muted);
   text-decoration: none;
+  transition: background var(--motion);
+}
+
+nav a:hover {
+  background: var(--line);
 }
 
 nav a.active {
-  color: var(--text);
-  box-shadow: inset 0 2px var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
 }
 
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
+nav a.active svg {
+  animation: pop var(--spring);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+  }
 }
 
 .card {
   padding: var(--space-4);
-  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.hero {
+  color: var(--text);
+}
+
+dialog {
+  width: min(440px, 100vw - 32px);
+  border: 0;
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+dialog[open] {
+  animation: appear var(--motion);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Две колонки на широком экране, одна на телефоне */
+.split,
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.habit {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.habit h2 {
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+
+.habit > :nth-child(2) {
+  width: 100%;
+  max-width: 260px;
+}
+
+/* Маленькая фигура слева, подписи справа */
+.planned {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--size-small);
+}
+
+.planned ul {
+  list-style: none;
+}
+
+.planned li {
+  gap: var(--space-2);
+}
+
+/* Рисунок уменьшен, а подписи под ним должны читаться */
+.planned svg text {
+  font-size: 28px;
+}
+
+.muscle-filter {
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+/* Высота строки не меняется, когда появляется кнопка сброса: рисунок не прыгает под пальцем */
+.muscle-filter .between {
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Фигура меньше обычной, чтобы на телефоне под ней было видно упражнения */
+.muscle-filter > :nth-child(2) {
+  max-width: 260px;
+}
+
+.curtain {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.curtain details {
+  interpolate-size: allow-keywords;
+  width: 100%;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
+}
+
+.curtain details[open] {
+  padding-bottom: var(--space-3);
+}
+
+.curtain summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  list-style: none;
+  cursor: pointer;
+}
+
+.curtain summary::-webkit-details-marker {
+  display: none;
+}
+
+.curtain summary svg {
+  transition: rotate var(--spring);
+}
+
+.curtain [open] summary svg {
+  rotate: 180deg;
+}
+
+/* Без поддержки в браузере шторка открывается сразу, без движения */
+.curtain details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height var(--motion),
+    content-visibility var(--motion) allow-discrete;
+}
+
+.curtain details[open]::details-content {
+  height: auto;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+  list-style: none;
+}
+
+.totals .number {
+  display: block;
 }
 
 .muted {
@@ -145,41 +343,88 @@ footer {
 }
 
 .numeric,
-.number,
-table {
+.number {
   font-variant-numeric: tabular-nums;
 }
 
 .number {
-  font-family: var(--font-heading);
   font-size: var(--size-display);
-  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
+.timer {
+  font-size: var(--size-timer);
+  line-height: 1.1;
+}
+
+/* Объёмная кнопка: Uiverse.io, cssbuttons-io. MIT, текст в public/uiverse-license.txt */
 .button {
+  --edge: var(--action-edge);
   display: block;
   width: 100%;
+  margin-bottom: 4px;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  border: 1px solid var(--action);
+  border-radius: 14px;
+  background: var(--action);
+  box-shadow: 0 4px 0 var(--edge);
+  color: var(--on-action);
   font-weight: 600;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: opacity var(--motion);
+  touch-action: manipulation;
+  transition:
+    filter var(--motion),
+    transform 80ms,
+    box-shadow 80ms;
 }
 
 .button:hover {
-  opacity: 0.9;
+  filter: brightness(1.05);
+}
+
+.button:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--edge);
 }
 
 .secondary {
-  border-color: var(--line-strong);
-  background: none;
+  --edge: var(--line);
+  border-color: var(--line);
+  background: var(--panel);
   color: var(--text);
+}
+
+.compact {
+  flex: none;
+  align-self: center;
+  width: auto;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--size-small);
+}
+
+/* При прокрутке заголовок уходит под шапку (60px), а кнопки остаются под ней */
+.toolbar {
+  position: sticky;
+  top: 12px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  background: var(--bg);
+}
+
+.toolbar h1 {
+  flex: 1 0 100%;
+}
+
+.toolbar > .button {
+  flex: 1 0 auto;
 }
 
 .icon-button {
@@ -193,6 +438,18 @@ table {
   cursor: pointer;
 }
 
+.icon-button svg {
+  transition: transform var(--spring);
+}
+
+.icon-button:hover svg {
+  transform: scale(1.2);
+}
+
+.icon-button:active svg {
+  transform: scale(0.8);
+}
+
 .accent {
   color: var(--accent);
 }
@@ -204,11 +461,7 @@ table {
 }
 
 .title svg {
-  box-sizing: content-box;
-  padding: var(--space-1);
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  color: var(--accent);
 }
 
 .between {
@@ -217,14 +470,61 @@ table {
   gap: var(--space-4);
 }
 
+.info {
+  position: relative;
+}
+
+.info > .card {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1;
+  display: none;
+  width: min(220px, 100vw - 128px);
+  box-shadow: var(--shadow);
+}
+
+[data-theme='dark'] :is(.info > .card, nav:popover-open) {
+  background: color-mix(in srgb, var(--text) 8%, var(--panel));
+}
+
+/* Фокус нужен для клавиатуры и касания: там наведения нет */
+.info:is(:hover, :focus-within) > .card {
+  display: block;
+}
+
+/* Окно под курсором важнее того, что осталось открытым после нажатия */
+.info:hover > .card {
+  z-index: 2;
+}
+
+.info.beside > .card {
+  right: auto;
+  left: 100%;
+}
+
+.bare {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+
 .plan-item {
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--line);
 }
 
+.plan-item .between {
+  align-items: center;
+}
+
 .grow {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pictures {
@@ -235,14 +535,14 @@ table {
 
 .pictures img {
   width: 100%;
-  height: 176px;
-  padding: var(--space-2);
+  height: 200px;
+  padding: var(--space-3);
   object-fit: contain;
 }
 
 .pictures,
 .thumb {
-  border-radius: var(--radius);
+  border-radius: 14px;
   background: var(--tint);
 }
 
@@ -297,16 +597,76 @@ table {
   color: var(--muted);
 }
 
+/* Скользящая плашка: Uiverse.io, Pradeepsaranbishnoi. MIT, текст в public/uiverse-license.txt */
+.track {
+  position: relative;
+  display: flex;
+  padding: var(--space-1);
+  border-radius: 14px;
+  background: var(--body);
+}
+
+.glider {
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  transition:
+    transform var(--spring),
+    width var(--spring);
+}
+
+.option {
+  position: relative;
+  flex: 1 1 auto;
+  padding: var(--space-2) 0;
+  border-radius: var(--radius);
+  font-size: var(--size-small);
+  line-height: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: color var(--motion);
+}
+
+.option:has(input:checked) {
+  color: var(--on-accent);
+}
+
 .chip {
   position: relative;
+  isolation: isolate;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: none;
+  background: var(--panel);
   cursor: pointer;
+  transition:
+    color var(--motion),
+    border-color var(--motion),
+    transform var(--spring);
 }
 
-.chip input {
+.chip::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--accent);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--motion),
+    transform var(--spring);
+}
+
+.chip:active {
+  transform: scale(0.92);
+}
+
+:is(.chip, .option) input {
   position: absolute;
   inset: 0;
   margin: 0;
@@ -314,14 +674,17 @@ table {
   cursor: pointer;
 }
 
-.chip:has(input:checked),
-.chip[aria-pressed='true'] {
+.chip:has(input:checked) {
   border-color: var(--accent);
-  background: var(--accent);
   color: var(--on-accent);
 }
 
-.chip:has(input:focus-visible) {
+.chip:has(input:checked)::before {
+  opacity: 1;
+  transform: none;
+}
+
+:is(.chip, .option):has(input:focus-visible) {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
@@ -343,9 +706,54 @@ table {
   grid-template-columns: 1fr 1fr;
   align-items: end;
   gap: var(--space-4);
+  font-size: var(--size-small);
 }
 
-label:not(.chip) > input,
+.lines .fields {
+  gap: var(--space-2);
+}
+
+/* Мельче 16px iPhone приближает страницу при выборе */
+.fields select {
+  font-size: var(--size-body);
+}
+
+/* Вес, повторения и кнопка в одну строку, на самых узких экранах кнопка уходит вниз */
+.set-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.set-form > * {
+  flex: 1 1 108px;
+  width: auto;
+  font-size: var(--size-small);
+}
+
+.set-form > label:has(select) {
+  flex-basis: 124px;
+}
+
+.set-form > label:has(input) {
+  flex-basis: 76px;
+}
+
+.set-form > .button {
+  font-size: var(--size-body);
+}
+
+.set-form :is(input, select) {
+  height: 54px;
+  align-items: center;
+  font-size: var(--size-title);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+label:not(.chip, .option) > input,
 label > select {
   display: block;
   width: 100%;
@@ -353,7 +761,72 @@ label > select {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--panel);
+}
+
+/* Остальные браузеры показывают обычный системный список */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  label > select {
+    display: flex;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+
+  select::picker-icon {
+    transition: rotate var(--spring);
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  ::picker(select) {
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--panel);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      opacity var(--motion),
+      transform var(--spring),
+      display var(--motion) allow-discrete,
+      overlay var(--motion) allow-discrete;
+  }
+
+  select:open::picker(select) {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  option {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    color: var(--text);
+    transition: background var(--motion);
+  }
+
+  option:is(:hover, :focus-visible) {
+    background: var(--tint);
+  }
+
+  option:checked {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
 }
 
 .lines {
@@ -370,38 +843,31 @@ label > select {
   border-bottom: 1px solid var(--line);
 }
 
-.card > .lines + .button {
-  margin-top: var(--space-4);
+.lines li:last-child {
+  border-bottom: 0;
 }
 
-.dots {
+/* Блины на грифе */
+.plates {
   display: flex;
   align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  height: 44px;
   margin-top: var(--space-2);
+  padding: 0 var(--space-4);
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 4px no-repeat;
 }
 
-.dots i {
-  width: 16px;
-  height: 16px;
+.plates i {
+  width: 14px;
+  height: calc(20px + 4px * var(--i));
   border: 1.5px solid var(--line-strong);
-  border-radius: 50%;
+  border-radius: 5px;
+  background: var(--bg);
 }
 
-.dots i + i {
-  margin-left: var(--space-4);
-  position: relative;
-}
-
-.dots i + i::before {
-  content: '';
-  position: absolute;
-  top: 6px;
-  right: calc(100% + 1.5px);
-  width: var(--space-4);
-  border-top: 1.5px solid var(--line-strong);
-}
-
-.dots .filled {
+.plates .filled {
   border-color: var(--accent);
   background: var(--accent);
 }
@@ -409,11 +875,11 @@ label > select {
 progress {
   display: block;
   width: 100%;
-  height: 8px;
+  height: 12px;
   margin-top: var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  background: none;
+  border: 0;
+  border-radius: 6px;
+  background: var(--body);
   overflow: hidden;
   appearance: none;
 }
@@ -423,6 +889,7 @@ progress::-webkit-progress-bar {
 }
 
 progress::-webkit-progress-value {
+  border-radius: 6px;
   background: var(--accent);
 }
 
@@ -430,61 +897,265 @@ progress::-moz-progress-bar {
   background: var(--accent);
 }
 
-.chart-scroll {
-  margin-top: var(--space-2);
-  border-bottom: 1px solid var(--line-strong);
+.bars {
+  display: flex;
+  margin: var(--space-2) 0;
   overflow-x: auto;
 }
 
-.chart svg {
-  display: block;
-  width: 100%;
-  height: 160px;
-  fill: var(--accent);
-}
-
-.chart figcaption {
+/* Нажимается вся высота столбца, а не только закрашенная часть */
+.bar {
   display: flex;
-  justify-content: space-between;
-  margin-top: var(--space-1);
+  flex: 1 0 28px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 192px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  cursor: pointer;
 }
 
-table {
+.bar::before {
+  content: '';
+  width: 70%;
+  height: max(4px, 156px * var(--share));
+  border-radius: 6px 6px 0 0;
+  background: var(--accent);
+  transition: opacity var(--motion);
+}
+
+.bar span {
   width: 100%;
-  border-collapse: collapse;
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--line-strong);
 }
 
-th,
-td {
-  padding: var(--space-2) var(--space-2) var(--space-2) 0;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
+.bar:disabled {
+  color: var(--muted);
+  cursor: default;
 }
 
-th:last-child,
-td:last-child {
-  padding-right: 0;
-  text-align: right;
+.bar:disabled::before {
+  content: none;
+}
+
+.bar:hover:enabled {
+  background: var(--tint);
+}
+
+.bar:focus-visible {
+  outline-offset: -2px;
+}
+
+.picked .bar[aria-pressed='false']::before {
+  opacity: 0.35;
+}
+
+.bar[aria-pressed='true'] span {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.day {
+  padding: var(--space-6) 0;
+}
+
+.day + .day {
+  border-top: 2px solid var(--line-strong);
+}
+
+.day:last-child {
+  padding-bottom: 0;
+}
+
+.day h3::first-letter {
+  text-transform: uppercase;
+}
+
+.day .lines {
+  margin-top: var(--space-2);
+}
+
+/* Наведение ловит вся строка: кнопка с рисунком растянута на неё */
+.day .lines > li {
+  position: relative;
+  align-items: stretch;
+  padding: 0;
+}
+
+.day .lines > li > * {
+  padding: var(--space-3) 0;
+}
+
+.day .info {
+  position: static;
+}
+
+.day .bare::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.day .info > .card {
+  left: 72px;
+}
+
+.done {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.done li {
+  min-height: 0;
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: 6px;
+  background: var(--tint);
+  font-size: var(--size-small);
+}
+
+.done .skipped {
+  background: var(--body);
+  color: var(--muted);
+}
+
+/* На узких телефонах подписи иначе не помещаются в карточку */
+@media (max-width: 374px) {
+  .option {
+    font-size: 12px;
+  }
+
+  .lines .fields {
+    grid-template-columns: 1fr;
+  }
+
+  .planned {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: var(--space-2);
+  }
 }
 
 @media (min-width: 640px) {
   .layout {
-    padding-bottom: var(--space-6);
+    padding: var(--space-6);
+  }
+
+  .card {
+    padding: var(--space-6);
+  }
+
+  .info > .card {
+    padding: var(--space-4);
+  }
+
+  header {
+    position: static;
+    margin: 0;
+    padding: 0;
+  }
+
+  .menu-button {
+    display: none;
+  }
+
+  .toolbar {
+    top: 0;
+  }
+
+  .toolbar h1 {
+    flex: 1;
+  }
+
+  .toolbar > .button {
+    flex: none;
   }
 
   nav {
     position: static;
-    gap: var(--space-4);
-    border: 0;
+    display: flex;
+    gap: var(--space-1);
+    width: auto;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
   }
 
   nav a {
-    flex-direction: row;
-    gap: var(--space-1);
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--size-small);
   }
 
-  nav a.active {
-    box-shadow: inset 0 -2px var(--accent);
+  .habit:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    align-items: center;
+    gap: var(--space-8);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-4);
+  }
+}
+
+@media (min-width: 900px) {
+  .split,
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+
+  .split > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  /* Фигура стоит слева и остаётся на экране, пока листаешь упражнения */
+  .catalog {
+    grid-template-columns: 320px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-6);
+  }
+
+  .catalog > .segmented {
+    grid-column: 1 / -1;
+  }
+
+  .muscle-filter {
+    position: sticky;
+    top: var(--space-4);
+  }
+
+  .catalog > .cards {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pictures img {
+    height: 280px;
+  }
+
+  .cards .pictures img {
+    height: 220px;
+  }
+
+  /* Окно встаёт слева от списка и не закрывает подходы */
+  .day .info > .card {
+    right: 100%;
+    left: auto;
   }
 }

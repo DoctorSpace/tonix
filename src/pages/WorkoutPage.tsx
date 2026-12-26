@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { BodyMap } from '../components/BodyMap';
+import { ConfirmButton } from '../components/ConfirmButton';
 import { ExerciseImage } from '../components/ExerciseImage';
 import { RestTimer } from '../components/RestTimer';
 import { SetForm } from '../components/SetForm';
@@ -8,7 +9,7 @@ import { StreakDots } from '../components/StreakDots';
 import { Totals } from '../components/Totals';
 import { targetOf } from '../data/exercises';
 import { currentStreak, dayKey } from '../lib/date';
-import { habitSets, muscleLoad } from '../lib/volume';
+import { habitSets, isDone, muscleLoad } from '../lib/volume';
 import { useApp } from '../state';
 
 const DOUBLE_TAP_MS = 700;
@@ -44,6 +45,7 @@ export function WorkoutPage() {
   const done = plan.reduce((sum, item) => sum + item.done, 0);
   const current = plan.find((item) => item.done < item.target.sets);
   const completed = habit.lastCompleted === today;
+  const lastDone = sets.findLast(isDone);
 
   if (!current && sets.length === 0) return <Navigate to={`/plan/${habit.id}`} replace />;
 
@@ -52,12 +54,29 @@ export function WorkoutPage() {
     setResumed(false);
   };
 
+  // Одни пропуски не засчитывают день и не продлевают серию
+  if (!current && !lastDone) {
+    return (
+      <>
+        <div>
+          <h1>Все подходы пропущены</h1>
+          <p className="muted">{habit.title}: день не засчитан.</p>
+        </div>
+        <Link className="button" to="/">
+          Вернуться к сегодня
+        </Link>
+      </>
+    );
+  }
+
   // План сократили посреди тренировки: подходов не осталось, но день ещё не засчитан
   if (!current && !completed) {
     return (
       <>
-        <p className="muted">{habit.title}</p>
-        <h1>Все подходы сделаны</h1>
+        <div>
+          <h1>Все подходы сделаны</h1>
+          <p className="muted">{habit.title}</p>
+        </div>
         <Totals sets={sets} />
         <button className="button" onClick={finish}>
           Закончить тренировку
@@ -69,26 +88,38 @@ export function WorkoutPage() {
   if (!current || (completed && !resumed)) {
     return (
       <>
-        <p className="muted">{habit.title}</p>
-        <h1>Тренировка записана</h1>
-        <Totals sets={sets} />
-        <StreakDots streak={currentStreak(state.habits, today)} />
-        <BodyMap intensity={muscleLoad(sets, exerciseById)} />
-        <Link className="button" to="/report">
-          Открыть отчёт
-        </Link>
-        {current && (
-          <button className="button secondary" onClick={() => setResumed(true)}>
-            Доделать подходы
-          </button>
-        )}
+        <div>
+          <h1>Тренировка записана</h1>
+          <p className="muted">{habit.title}</p>
+        </div>
+        <div className="split">
+          <div className="stack">
+            <section className="card hero stack" aria-label="Итог">
+              <Totals sets={sets} />
+              <StreakDots streak={currentStreak(state.habits, today)} />
+            </section>
+            <Link className="button" to="/report">
+              Открыть отчёт
+            </Link>
+            {current && (
+              <button className="button secondary" onClick={() => setResumed(true)}>
+                Доделать подходы
+              </button>
+            )}
+          </div>
+          <section className="card" aria-label="Нагрузка на мышцы">
+            <BodyMap intensity={muscleLoad(sets, exerciseById)} />
+          </section>
+        </div>
       </>
     );
   }
 
   const { exercise, target } = current;
   const lastSet = sets.at(-1);
-  const lastWeight = state.sets.findLast((set) => set.exerciseId === exercise.id)?.weightKg;
+  const lastWeight = state.sets.findLast(
+    (set) => set.exerciseId === exercise.id && isDone(set),
+  )?.weightKg;
 
   const record = (weightKg: number, reps: number) => {
     const now = new Date();
@@ -106,16 +137,31 @@ export function WorkoutPage() {
         completedAt,
       },
     });
-    if (done + 1 === total) finish();
+    if (done + 1 === total && (lastDone || reps > 0)) finish();
   };
 
   return (
     <>
-      <div>
-        <p className="muted numeric">
-          {habit.title}: {done} из {total} подходов
-        </p>
-        <progress value={done} max={total} aria-label="Прогресс тренировки" />
+      <div className="between">
+        <div className="grow">
+          <p className="muted numeric">
+            {habit.title}: {done} из {total} подходов
+          </p>
+          <progress value={done} max={total} aria-label="Прогресс тренировки" />
+        </div>
+        {lastDone && (
+          <ConfirmButton
+            label="Закончить раньше"
+            className="button secondary compact"
+            title="Тренировка ещё не закончена"
+            confirmLabel="Закончить"
+            cancelLabel="Продолжить"
+            onConfirm={finish}
+          >
+            Осталось подходов: {total - done} из {total}. Если закончить сейчас, день засчитается, а
+            остальные подходы можно доделать до конца дня.
+          </ConfirmButton>
+        )}
       </div>
       <div>
         <h1>{exercise.name}</h1>
@@ -123,19 +169,22 @@ export function WorkoutPage() {
           Подход {current.done + 1} из {target.sets}, цель {target.reps} повторений
         </p>
       </div>
-      <ExerciseImage exercise={exercise} />
-      <SetForm
-        key={exercise.id}
-        weightKg={lastWeight ?? state.inventory.dumbbells[0]}
-        reps={target.reps}
-        onSubmit={record}
-      />
-      {lastSet && <RestTimer since={lastSet.completedAt} />}
-      {lastSet && (
-        <button className="button secondary" onClick={finish}>
-          Закончить раньше
-        </button>
-      )}
+      <div className="split">
+        <ExerciseImage exercise={exercise} />
+        <div className="stack">
+          <SetForm
+            key={exercise.id}
+            bodyweight={exercise.equipment === 'bodyweight'}
+            lastWeight={lastWeight}
+            reps={target.reps}
+            onSubmit={record}
+          />
+          <button type="button" className="button secondary" onClick={() => record(0, 0)}>
+            Пропустить подход
+          </button>
+          {lastDone && <RestTimer since={lastDone.completedAt} />}
+        </div>
+      </div>
     </>
   );
 }

@@ -5,6 +5,8 @@ import { AppProvider } from './state';
 import './styles/tokens.css';
 import './styles/base.css';
 
+if (import.meta.env.DEV) await import('./devDate');
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppProvider>

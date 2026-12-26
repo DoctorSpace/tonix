@@ -2,20 +2,22 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart } from '../components/BarChart';
 import { BodyMap } from '../components/BodyMap';
+import { ExerciseThumb } from '../components/ExerciseImage';
 import { Segmented } from '../components/Segmented';
 import { Totals } from '../components/Totals';
-import { addDays, dayKey, formatDay } from '../lib/date';
-import { formatWeight, muscleLoad, volumeByDay } from '../lib/volume';
-import { useApp } from '../state';
+import { addDays, dayKey, formatDay, formatLongDay } from '../lib/date';
+import { describeSets, formatWeight, groupBy, isDone, muscleLoad, totals } from '../lib/volume';
+import { useApp, type WorkoutSet } from '../state';
 
 const ALL_TIME = 0;
-const TABLE_ROWS = 20;
+const DAYS_STEP = 10;
 
 export function ReportPage() {
-  const { state, exercises, exerciseById } = useApp();
+  const { state, exerciseById } = useApp();
   const { sets } = state;
   const [period, setPeriod] = useState(7);
-  const [exerciseId, setExerciseId] = useState('');
+  const [picked, setPicked] = useState<string>();
+  const [shown, setShown] = useState(DAYS_STEP);
 
   if (sets.length === 0) {
     return (
@@ -32,15 +34,13 @@ export function ReportPage() {
   const from = addDays(dayKey(), 1 - period);
   const periodSets =
     period === ALL_TIME ? sets : sets.filter((set) => dayKey(set.completedAt) >= from);
-  const volumes = volumeByDay(periodSets);
+  const byDay = groupBy(periodSets, (set) => dayKey(set.completedAt));
+  const trained = [...byDay.keys()].sort();
   const days =
-    period === ALL_TIME
-      ? [...volumes.keys()].sort()
-      : Array.from({ length: period }, (_, i) => addDays(from, i));
-  const rows = sets
-    .filter((set) => !exerciseId || set.exerciseId === exerciseId)
-    .slice(-TABLE_ROWS)
-    .reverse();
+    period === ALL_TIME ? trained : Array.from({ length: period }, (_, i) => addDays(from, i));
+  const pickedSets = picked && byDay.get(picked);
+  const visibleSets = pickedSets || periodSets;
+  const visibleDays = pickedSets ? [picked] : trained.toReversed().slice(0, shown);
 
   return (
     <>
@@ -53,67 +53,117 @@ export function ReportPage() {
           [ALL_TIME, 'Всё время'],
         ]}
         value={period}
-        onChange={setPeriod}
+        onChange={(next) => {
+          setPeriod(next);
+          setPicked(undefined);
+          setShown(DAYS_STEP);
+        }}
       />
 
       {periodSets.length === 0 ? (
-        <p>За этот период подходов нет. Гантели начали обрастать пылью.</p>
+        <p className="card">За этот период подходов нет. Гантели начали обрастать пылью.</p>
       ) : (
         <>
-          <Totals sets={periodSets} />
-          <section>
-            <h2>Нагрузка на мышцы</h2>
-            <p className="muted">100% у самой нагруженной группы за период.</p>
-            <BodyMap intensity={muscleLoad(periodSets, exerciseById)} />
-          </section>
-          <section>
-            <h2>Объём по дням</h2>
-            <BarChart
-              days={days.map((day) => ({ day, value: volumes.get(day) ?? 0 }))}
-              format={formatWeight}
-            />
-          </section>
+          <div>
+            <p className="muted">За {pickedSets ? formatDay(picked) : 'весь период'}</p>
+            <Totals sets={visibleSets} />
+          </div>
+
+          <div className="split">
+            <section className="card stack">
+              <div>
+                <h2>Нагрузка на мышцы</h2>
+                <p className="muted">
+                  100% у самой нагруженной группы за {pickedSets ? formatDay(picked) : 'период'}.
+                </p>
+              </div>
+              <BodyMap intensity={muscleLoad(visibleSets, exerciseById)} />
+            </section>
+
+            <div className="stack">
+              <section className="card">
+                <h2>Объём по дням</h2>
+                <p className="muted">
+                  Нажми на день, чтобы увидеть только его. Упражнения без гантелей в объём не
+                  входят.
+                </p>
+                <BarChart
+                  days={days.map((day) => {
+                    const daySets = byDay.get(day);
+                    return {
+                      day,
+                      value: daySets && totals(daySets).volume,
+                      label: daySets ? describeSets(daySets) : 'подходов нет',
+                    };
+                  })}
+                  format={formatWeight}
+                  selected={pickedSets && picked}
+                  onSelect={setPicked}
+                />
+              </section>
+
+              <section className="card">
+                <div className="between">
+                  <h2>Последние подходы</h2>
+                  {pickedSets && (
+                    <button
+                      type="button"
+                      className="button secondary compact"
+                      onClick={() => setPicked(undefined)}
+                    >
+                      Весь период
+                    </button>
+                  )}
+                </div>
+                {visibleDays.map((day) => (
+                  <DaySets key={day} day={day} sets={byDay.get(day)!} />
+                ))}
+                {!pickedSets && trained.length > shown && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => setShown(shown + DAYS_STEP)}
+                  >
+                    Показать ещё
+                  </button>
+                )}
+              </section>
+            </div>
+          </div>
         </>
       )}
-
-      <section className="stack">
-        <h2>Последние подходы</h2>
-        <label>
-          Упражнение
-          <select value={exerciseId} onChange={(e) => setExerciseId(e.target.value)}>
-            <option value="">Все</option>
-            {exercises.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {rows.length === 0 ? (
-          <p className="muted">Это упражнение ещё ждёт своего часа.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Дата</th>
-                <th scope="col">Упражнение</th>
-                <th scope="col">Подход</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((set) => (
-                <tr key={set.id}>
-                  <td>{formatDay(dayKey(set.completedAt))}</td>
-                  <td>{exerciseById.get(set.exerciseId)?.name}</td>
-                  <td className="numeric">
-                    {formatWeight(set.weightKg)} × {set.reps}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
     </>
+  );
+}
+
+function DaySets({ day, sets }: { day: string; sets: WorkoutSet[] }) {
+  const { exerciseById } = useApp();
+  return (
+    <section className="day">
+      <h3>{formatLongDay(day)}</h3>
+      <p className="muted numeric">{describeSets(sets)}</p>
+      <ul className="lines">
+        {[...groupBy(sets, (set) => set.exerciseId)].map(([id, done]) => {
+          const exercise = exerciseById.get(id);
+          return (
+            <li key={id}>
+              {exercise && <ExerciseThumb exercise={exercise} />}
+              <div className="grow numeric">
+                <p>{exercise?.name ?? 'Неизвестное упражнение'}</p>
+                <p className="muted">{describeSets(done)}</p>
+                <ol className="done" aria-label="Подходы">
+                  {done.map((set) => (
+                    <li key={set.id} className={isDone(set) ? undefined : 'skipped'}>
+                      {set.weightKg > 0 && `${formatWeight(set.weightKg)} `}
+                      {isDone(set) ? `× ${set.reps}` : 'Пропущен'}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

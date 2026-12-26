@@ -1,7 +1,9 @@
 import type { Exercise } from '../data/exercises';
 import { Icon } from './icons';
+import { MuscleInfo } from './MuscleInfo';
 
-const source = (exercise: Exercise, phase: 1 | 2) => `./exercises/${exercise.id}-${phase}.svg`;
+const source = ({ id, picture = id }: Exercise, phase: 1 | 2) =>
+  `./exercises/${picture}-${phase}.svg`;
 
 export function ExerciseImage({ exercise }: { exercise: Exercise }) {
   if (exercise.custom) return null;
@@ -17,13 +19,14 @@ export function ExerciseImage({ exercise }: { exercise: Exercise }) {
 }
 
 export function ExerciseThumb({ exercise }: { exercise: Exercise }) {
-  return (
+  const picture = (
     <span className="thumb">
-      {exercise.custom ? (
+      {exercise.custom || exercise.removed ? (
         <Icon name="exercises" />
       ) : (
         <img src={source(exercise, 2)} alt="" loading="lazy" />
       )}
     </span>
   );
+  return <MuscleInfo exercise={exercise} trigger={picture} />;
 }

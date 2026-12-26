@@ -4,7 +4,7 @@ import { useApp } from '../state';
 import { Icon } from './icons';
 
 export function DriveCard() {
-  const { email, problem, savedAt, connect, disconnect } = useApp().drive;
+  const { email, signInError, savedAt, connect, disconnect } = useApp().drive;
 
   useEffect(() => {
     loadGoogle().catch(() => {});
@@ -34,7 +34,7 @@ export function DriveCard() {
             План, подходы, свои упражнения и гантели будут храниться в папке Tonix на твоём диске.
             Другие файлы приложение не видит.
           </p>
-          {problem && <p role="alert">Войти не получилось. Попробуй ещё раз.</p>}
+          {signInError && <p role="alert">Войти не получилось. {signInError}</p>}
           <button className="button" onClick={connect}>
             Подключить Google Drive
           </button>

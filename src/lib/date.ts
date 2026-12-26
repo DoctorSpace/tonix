@@ -18,8 +18,15 @@ export function addDays(key: string, days: number) {
   return dayKey(date);
 }
 
+/** Понедельник прошлой недели */
+export const lastMonday = (today: string) =>
+  addDays(today, -7 - ((parseDay(today).getDay() + 6) % 7));
+
 export const formatDay = (key: string) =>
   parseDay(key).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+
+export const formatLongDay = (key: string) =>
+  parseDay(key).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export const isScheduled = (habit: Habit, day: string) =>
   habit.schedule.includes(parseDay(day).getDay());

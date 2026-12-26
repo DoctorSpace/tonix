@@ -16,12 +16,13 @@ export function RestTimer({ since }: { since: string }) {
   const left = Math.max(0, Math.ceil(duration - elapsed / 1000));
 
   return (
-    <section className="card stack">
+    <section className="card hero stack">
       <div>
         <p className="muted">Отдых</p>
-        <p className="number" role="timer">
+        <p className="number timer" role="timer">
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </p>
+        <progress value={left} max={duration} aria-hidden="true" />
         <p role="status">{left === 0 && 'Отдых окончен, гантели остыли'}</p>
       </div>
       <Segmented

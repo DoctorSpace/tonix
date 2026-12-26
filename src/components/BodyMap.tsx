@@ -13,12 +13,16 @@ const visible = (load = 0) => (load > 0 ? 0.2 + 0.8 * load : 0);
 interface Props {
   /** Нагрузка на группу от 0 до 1 */
   intensity: Partial<Record<MuscleGroup, number>>;
+  /** Мышцы становятся кнопками, нажатыми считаются закрашенные */
+  onSelect?: (muscle: MuscleGroup) => void;
 }
 
-export function BodyMap({ intensity }: Props) {
+export function BodyMap({ intensity, onSelect }: Props) {
   const [active, setActive] = useState<{ muscle: MuscleGroup; x: number; top: number }>();
   const label = (muscle: MuscleGroup) =>
-    `${muscleNames[muscle]}: ${Math.round((intensity[muscle] ?? 0) * 100)}%`;
+    onSelect
+      ? muscleNames[muscle]
+      : `${muscleNames[muscle]}: ${Math.round((intensity[muscle] ?? 0) * 100)}%`;
 
   return (
     <div className={styles.wrap}>
@@ -26,13 +30,18 @@ export function BodyMap({ intensity }: Props) {
         className={styles.svg}
         viewBox="0 0 400 600"
         role="group"
-        aria-label="Нагрузка на группы мышц"
+        aria-label={onSelect ? 'Выбор группы мышц' : 'Нагрузка на группы мышц'}
         onKeyDown={(e) => e.key === 'Escape' && setActive(undefined)}
       >
         {views.map(({ id, title, x, muscles }) => (
           <g key={id} transform={`translate(${x} 0)`}>
             <circle className={styles.silhouette} cy={50} r={26} />
             <path className={styles.silhouette} d={silhouette} />
+            {/* Руки на рисунке узкие, пальцем в них не попасть: ловим касания и вокруг мышцы */}
+            {onSelect &&
+              muscles.map(({ muscle, d }) => (
+                <path key={muscle} className={styles.hit} d={d} onClick={() => onSelect(muscle)} />
+              ))}
             {muscles.map(({ muscle, d, top }) => {
               const show = () => setActive({ muscle, x, top });
               const hide = () => setActive(undefined);
@@ -44,10 +53,19 @@ export function BodyMap({ intensity }: Props) {
                   data-muscle={muscle}
                   className={isActive ? `${styles.muscle} ${styles.active}` : styles.muscle}
                   style={{ '--intensity': visible(intensity[muscle]) } as CSSProperties}
-                  role="img"
+                  role={onSelect ? 'button' : 'img'}
+                  aria-pressed={onSelect && !!intensity[muscle]}
                   aria-label={`${label(muscle)}, ${title.toLowerCase()}`}
                   tabIndex={0}
-                  onClick={show}
+                  onClick={() => {
+                    show();
+                    onSelect?.(muscle);
+                  }}
+                  onKeyDown={(e) => {
+                    if (!onSelect || (e.key !== 'Enter' && e.key !== ' ')) return;
+                    e.preventDefault();
+                    onSelect(muscle);
+                  }}
                   onFocus={show}
                   onBlur={hide}
                   // На тач-экране leave приходит сразу после касания и спрятал бы подпись

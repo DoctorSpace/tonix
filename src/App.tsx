@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { version } from '../package.json';
 import { Icon } from './components/icons';
-import { dayKey, formatDay } from './lib/date';
 import { useApp } from './state';
 
 const links = [
@@ -12,11 +10,14 @@ const links = [
   { to: '/settings', icon: 'settings', label: 'Настройки' },
 ] as const;
 
+// В типах React 18 этих атрибутов ещё нет
+const menu = { id: 'menu', popover: 'auto' };
+const menuButton = { popovertarget: 'menu' };
+
 export function Layout() {
   const { state, saveFailed, drive } = useApp();
   const { pathname } = useLocation();
   const { theme } = state.settings;
-  const lastSet = state.sets.at(-1);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -30,8 +31,14 @@ export function Layout() {
   return (
     <div className="layout">
       <header>
-        <span className="brand">Tonix</span>
-        <nav aria-label="Разделы">
+        <span className="brand">
+          <Icon name="exercises" />
+          Tonix
+        </span>
+        <button type="button" className="icon-button menu-button" aria-label="Меню" {...menuButton}>
+          <Icon name="menu" />
+        </button>
+        <nav aria-label="Разделы" {...menu} onClick={(e) => e.currentTarget.hidePopover()}>
           {links.map(({ to, icon, label }) => (
             <NavLink key={to} to={to}>
               <Icon name={icon} />
@@ -50,6 +57,7 @@ export function Layout() {
           {drive.problem === 'signin' ? (
             <>
               <p>Вход в Google истёк. Новые записи пока только в этом браузере.</p>
+              {drive.signInError && <p>Войти не получилось. {drive.signInError}</p>}
               <button className="button" onClick={drive.connect}>
                 Войти и сохранить на диск
               </button>
@@ -65,14 +73,6 @@ export function Layout() {
       <main key={pathname}>
         <Outlet />
       </main>
-      <footer className="muted numeric">
-        <span>Tonix {version}</span>
-        <span>
-          {lastSet
-            ? `Последняя тренировка: ${formatDay(dayKey(lastSet.completedAt))}`
-            : 'Тренировок ещё не было'}
-        </span>
-      </footer>
     </div>
   );
 }

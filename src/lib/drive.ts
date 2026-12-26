@@ -93,6 +93,20 @@ export async function signIn(email?: string): Promise<DriveAccount> {
   };
 }
 
+export function explainSignIn(error: unknown) {
+  const { type, message = '' } = error as { type?: string; message?: string };
+  if (type === 'popup_closed') return 'Окно Google закрылось до конца входа.';
+  if (type === 'popup_failed_to_open') return 'Браузер заблокировал окно Google. Разреши всплывающие окна.';
+  if (message === 'access_denied') return 'Google не получил разрешение на доступ к диску.';
+  if (/SERVICE_DISABLED|accessNotConfigured/.test(message)) {
+    return 'В проекте Google Cloud не включён Google Drive API.';
+  }
+  if (/SCOPE_INSUFFICIENT|insufficientPermissions/.test(message)) {
+    return 'Нет доступа к диску. Войди ещё раз и отметь доступ к Google Drive.';
+  }
+  return `Причина: ${(message || type || 'неизвестна').slice(0, 200)}`;
+}
+
 async function request(token: string, url: string, init: RequestInit = {}) {
   const response = await fetch(url, {
     ...init,
