@@ -84,7 +84,10 @@ export function muscleLoad(
 }
 
 /** Нагрузка по плану: веса ещё неизвестны, поэтому у всех упражнений они равны */
-export const plannedLoad = (habit: Habit, exerciseById: Map<string, Exercise>) =>
+export const plannedLoad = (
+  habit: Pick<Habit, 'exerciseIds' | 'targets'>,
+  exerciseById: Map<string, Exercise>,
+) =>
   muscleLoad(
     habit.exerciseIds.flatMap((exerciseId) => {
       const exercise = exerciseById.get(exerciseId);

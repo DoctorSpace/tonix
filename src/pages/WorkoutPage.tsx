@@ -9,6 +9,7 @@ import { StreakDots } from '../components/StreakDots';
 import { Totals } from '../components/Totals';
 import { targetOf } from '../data/exercises';
 import { currentStreak, dayKey } from '../lib/date';
+import { blocksOf, nextInPlan } from '../lib/plan';
 import { habitSets, isDone, muscleLoad } from '../lib/volume';
 import { useApp } from '../state';
 
@@ -43,7 +44,10 @@ export function WorkoutPage() {
   });
   const total = plan.reduce((sum, { target }) => sum + target.sets, 0);
   const done = plan.reduce((sum, item) => sum + item.done, 0);
-  const current = plan.find((item) => item.done < item.target.sets);
+  const blocks = blocksOf(habit).map((ids) =>
+    plan.filter((item) => ids.includes(item.exercise.id)),
+  );
+  const current = nextInPlan(blocks);
   const completed = habit.lastCompleted === today;
   const lastDone = sets.findLast(isDone);
 
@@ -116,6 +120,10 @@ export function WorkoutPage() {
   }
 
   const { exercise, target } = current;
+  const block = blocks.find((items) => items.includes(current))!;
+  const superset = block.length > 1;
+  // Отдых начинается после круга, внутри него упражнения идут подряд
+  const midRound = block.some((item) => item.done > current.done);
   const lastSet = sets.at(-1);
   const lastWeight = state.sets.findLast(
     (set) => set.exerciseId === exercise.id && isDone(set),
@@ -135,6 +143,7 @@ export function WorkoutPage() {
         weightKg,
         reps,
         completedAt,
+        ...(superset && { superset: block.map((item) => item.exercise.id).join('+') }),
       },
     });
     if (done + 1 === total && (lastDone || reps > 0)) finish();
@@ -168,13 +177,19 @@ export function WorkoutPage() {
         <p className="numeric">
           Подход {current.done + 1} из {target.sets}, цель {target.reps} повторений
         </p>
+        {superset && (
+          <p className="muted">
+            Суперсет: {block.map((item) => item.exercise.name).join(' + ')}.
+            {midRound && ' Без отдыха, сразу после предыдущего упражнения.'}
+          </p>
+        )}
       </div>
       <div className="split">
         <ExerciseImage exercise={exercise} />
         <div className="stack">
           <SetForm
             key={exercise.id}
-            bodyweight={exercise.equipment === 'bodyweight'}
+            equipment={exercise.equipment}
             lastWeight={lastWeight}
             reps={target.reps}
             onSubmit={record}
@@ -182,7 +197,7 @@ export function WorkoutPage() {
           <button type="button" className="button secondary" onClick={() => record(0, 0)}>
             Пропустить подход
           </button>
-          {lastDone && <RestTimer since={lastDone.completedAt} />}
+          {lastDone && !midRound && <RestTimer since={lastDone.completedAt} />}
         </div>
       </div>
     </>

@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { exercises, isOfType } from '../src/data/exercises.ts';
 import { changeSchedule, currentStreak, lastMonday, removeHabit, streakAfterWorkout } from '../src/lib/date.ts';
+import { workoutPresets } from '../src/data/workouts.ts';
+import { blocksOf, joinBlocks, move, nextInPlan, planOf } from '../src/lib/plan.ts';
 import { describeSets, groupBy, habitSets, isFullWeek, muscleLoad, plannedLoad, totals } from '../src/lib/volume.ts';
 
 // 2026-12-21 — понедельник
@@ -137,11 +139,44 @@ test('нагрузку пора повышать только после нед�
   assert.equal(full(a, changeSchedule(habits, 'b', [3], '2026-12-24')), true, 'день появился в плане позже');
 });
 
+test('суперсет собирается на месте первого упражнения и разбирается без следа', () => {
+  const blocks = joinBlocks([['a'], ['b'], ['c'], ['d']], ['d', 'b']);
+  assert.deepEqual(blocks, [['a'], ['b', 'd'], ['c']]);
+  assert.deepEqual(blocksOf(planOf(blocks)), blocks);
+  assert.deepEqual(joinBlocks(blocks, ['a', 'b']), [['a', 'b'], ['d'], ['c']]);
+  assert.deepEqual(move(blocks, 1, 2), [['a'], ['c'], ['b', 'd']]);
+  assert.deepEqual(move(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(move(['a', 'b', 'c', 'd'], 3, 0), ['d', 'a', 'b', 'c']);
+  assert.deepEqual(planOf([['a'], ['b'], []]), { exerciseIds: ['a', 'b'], supersets: [] });
+  assert.deepEqual(blocksOf({ exerciseIds: ['a', 'b'] }), [['a'], ['b']]);
+  assert.deepEqual(blocksOf({ exerciseIds: ['a', 'b'], supersets: [['b', 'gone']] }), [['a'], ['b']]);
+});
+
+test('в суперсете подходы чередуются, обычные упражнения идут по очереди', () => {
+  const item = (id) => ({ id, done: 0, target: { sets: 2 } });
+  const blocks = [[item('a')], [item('b'), item('c')], [item('d')]];
+  const order = [];
+  for (let next = nextInPlan(blocks); next; next = nextInPlan(blocks)) {
+    order.push(next.id);
+    next.done += 1;
+  }
+  assert.equal(order.join(''), 'aabcbcdd');
+});
+
+test('готовые тренировки собраны из встроенных упражнений', () => {
+  const ids = exercises.filter(({ removed }) => !removed).map(({ id }) => id);
+  for (const { title, exerciseIds } of workoutPresets) {
+    assert.ok(exerciseIds.every((id) => ids.includes(id)), title);
+    assert.equal(new Set(exerciseIds).size, exerciseIds.length, title);
+  }
+});
+
 test('приседания с гантелями есть и в гантелях, и в приседаниях', () => {
   const idsOf = (type) => exercises.filter((item) => isOfType(item, type)).map(({ id }) => id);
-  assert.deepEqual(idsOf('squat'), ['squat', 'bodyweight-squat']);
+  assert.deepEqual(idsOf('squat'), ['squat', 'bodyweight-squat', 'goblet-squat', 'kettlebell-sumo-squat']);
   assert.ok(idsOf('dumbbell').includes('squat'));
   assert.ok(!idsOf('dumbbell').includes('bodyweight-squat'));
+  assert.ok(idsOf('kettlebell').includes('goblet-squat'));
 });
 
 test('у каждого упражнения есть оба рисунка', () => {

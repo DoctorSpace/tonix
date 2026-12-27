@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { exercises as library, type Exercise, type Target } from './data/exercises';
+import type { WorkoutPreset } from './data/workouts';
 import { changeSchedule, removeHabit, streakAfterWorkout } from './lib/date';
 import { isSame, mergeState, type SyncedState } from './lib/merge';
 import { STORAGE_PREFIX, useLocalStorage } from './lib/storage';
@@ -24,12 +25,16 @@ export interface WorkoutSet {
   /** 0 — подход пропущен */
   reps: number;
   completedAt: string;
+  /** Упражнения суперсета через «+»: план потом могут поменять, а в отчёте он останется */
+  superset?: string;
 }
 
 export interface Habit {
   id: string;
   title: string;
   exerciseIds: string[];
+  /** Группы упражнений, подходы которых чередуются */
+  supersets?: string[][];
   /** Подходы и повторения, если они отличаются от значений упражнения */
   targets?: Record<string, Target>;
   /** Дни недели 0..6, 0 — воскресенье */
@@ -46,8 +51,11 @@ export interface Habit {
   updatedAt?: string;
 }
 
+export type WeightKind = 'dumbbells' | 'kettlebells';
+
 export interface AppState {
-  inventory: { dumbbells: number[]; updatedAt?: string };
+  /** В данных прошлых версий гирь нет */
+  inventory: { dumbbells: number[]; kettlebells?: number[]; updatedAt?: string };
   habits: Habit[];
   sets: WorkoutSet[];
   settings: { theme: Theme };
@@ -61,12 +69,12 @@ type Action =
   | { type: 'addSet'; set: WorkoutSet }
   | { type: 'completeHabit'; id: string; day: string }
   | { type: 'setSchedule'; id: string; schedule: number[]; day: string }
-  | { type: 'addHabit'; id: string }
-  | { type: 'updateHabit'; id: string; changes: Partial<Pick<Habit, 'title' | 'exerciseIds' | 'targets'>> }
+  | { type: 'addHabit'; id: string; workout?: WorkoutPreset }
+  | { type: 'updateHabit'; id: string; changes: Partial<Pick<Habit, 'title' | 'exerciseIds' | 'supersets' | 'targets'>> }
   | { type: 'removeHabit'; id: string; day: string }
   | { type: 'addExercise'; exercise: Exercise }
   | { type: 'removeExercise'; id: string }
-  | { type: 'setDumbbells'; dumbbells: number[] }
+  | { type: 'setWeights'; kind: WeightKind; weights: number[] }
   | { type: 'setSettings'; settings: Partial<AppState['settings']> }
   | { type: 'load'; state: AppState }
   | { type: 'merge'; remote: SyncedState }
@@ -160,6 +168,7 @@ function reducer(state: AppState, action: Action): AppState {
             id: action.id,
             title: 'Новая тренировка',
             exerciseIds: [],
+            ...action.workout,
             schedule: [],
             streak: 0,
             updatedAt,
@@ -197,8 +206,11 @@ function reducer(state: AppState, action: Action): AppState {
             : habit,
         ),
       };
-    case 'setDumbbells':
-      return { ...state, inventory: { dumbbells: action.dumbbells, updatedAt } };
+    case 'setWeights':
+      return {
+        ...state,
+        inventory: { ...state.inventory, [action.kind]: action.weights, updatedAt },
+      };
     case 'setSettings':
       return { ...state, settings: { ...state.settings, ...action.settings } };
     case 'load':

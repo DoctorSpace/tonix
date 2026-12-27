@@ -51,7 +51,7 @@ input.onchange = () => input.value && input.validity.valid && setDay(input.value
 const panel = document.createElement('div');
 panel.id = 'dev-date';
 panel.style.cssText =
-  'position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:8px;background:var(--panel);border-top:2px dashed var(--accent);font-size:14px';
+  'position:sticky;bottom:var(--nav-height);z-index:4;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:8px;background:var(--panel);border-top:2px dashed var(--accent);font-size:14px';
 panel.append(
   testDay ? 'Тест' : 'Дата',
   button('←', 'Предыдущий день', () => setDay(addDays(today, -1))),

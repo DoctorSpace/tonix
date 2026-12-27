@@ -84,7 +84,7 @@ export function ReportPage() {
               <section className="card">
                 <h2>Объём по дням</h2>
                 <p className="muted">
-                  Нажми на день, чтобы увидеть только его. Упражнения без гантелей в объём не
+                  Нажми на день, чтобы увидеть только его. Упражнения без веса в объём не
                   входят.
                 </p>
                 <BarChart
@@ -143,23 +143,32 @@ function DaySets({ day, sets }: { day: string; sets: WorkoutSet[] }) {
       <h3>{formatLongDay(day)}</h3>
       <p className="muted numeric">{describeSets(sets)}</p>
       <ul className="lines">
-        {[...groupBy(sets, (set) => set.exerciseId)].map(([id, done]) => {
-          const exercise = exerciseById.get(id);
+        {[...groupBy(sets, (set) => set.superset ?? set.exerciseId)].map(([key, group]) => {
+          const rows = [...groupBy(group, (set) => set.exerciseId)].map(([id, done]) => {
+            const exercise = exerciseById.get(id);
+            return (
+              <li key={id}>
+                {exercise && <ExerciseThumb exercise={exercise} />}
+                <div className="grow numeric">
+                  <p>{exercise?.name ?? 'Неизвестное упражнение'}</p>
+                  <p className="muted">{describeSets(done)}</p>
+                  <ol className="done" aria-label="Подходы">
+                    {done.map((set) => (
+                      <li key={set.id} className={isDone(set) ? undefined : 'skipped'}>
+                        {set.weightKg > 0 && `${formatWeight(set.weightKg)} `}
+                        {isDone(set) ? `× ${set.reps}` : 'Пропущен'}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </li>
+            );
+          });
+          if (!group[0].superset) return rows;
           return (
-            <li key={id}>
-              {exercise && <ExerciseThumb exercise={exercise} />}
-              <div className="grow numeric">
-                <p>{exercise?.name ?? 'Неизвестное упражнение'}</p>
-                <p className="muted">{describeSets(done)}</p>
-                <ol className="done" aria-label="Подходы">
-                  {done.map((set) => (
-                    <li key={set.id} className={isDone(set) ? undefined : 'skipped'}>
-                      {set.weightKg > 0 && `${formatWeight(set.weightKg)} `}
-                      {isDone(set) ? `× ${set.reps}` : 'Пропущен'}
-                    </li>
-                  ))}
-                </ol>
-              </div>
+            <li key={key} className="superset">
+              <p className="muted">Суперсет</p>
+              <ul className="lines">{rows}</ul>
             </li>
           );
         })}

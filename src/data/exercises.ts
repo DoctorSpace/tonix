@@ -11,7 +11,7 @@ export interface Exercise {
   name: string;
   /** Первая группа — основная, остальные помогают */
   muscleGroups: MuscleGroup[];
-  equipment: 'dumbbell' | 'bodyweight';
+  equipment: 'dumbbell' | 'kettlebell' | 'bodyweight';
   movement?: 'push-up' | 'squat';
   defaultSets: number;
   defaultReps: number;
@@ -220,19 +220,92 @@ export const exercises: Exercise[] = [
     picture: 'squat',
     pictureNote: 'На рисунке вариант с гантелями, ноги двигаются так же.',
   },
+  {
+    id: 'kettlebell-swing',
+    name: 'Махи гирей',
+    muscleGroups: ['glutes', 'hamstrings', 'back'],
+    equipment: 'kettlebell',
+    defaultSets: 3,
+    defaultReps: 15,
+    description:
+      'Возьми гирю двумя руками, стопы шире плеч. Отведи таз назад, заведи гирю между ног и резко выпрямись: гиря взлетает до груди за счёт таза, а не рук. Спину держи прямой.',
+  },
+  {
+    id: 'kettlebell-deadlift',
+    name: 'Румынская тяга с гирей',
+    muscleGroups: ['hamstrings', 'glutes', 'back'],
+    equipment: 'kettlebell',
+    defaultSets: 3,
+    defaultReps: 12,
+    description:
+      'Держи гирю двумя руками перед бёдрами, колени чуть согнуты. Отводи таз назад и веди гирю вдоль ног до середины голени, спина прямая. Поднимайся за счёт ягодиц.',
+  },
+  {
+    id: 'goblet-squat',
+    name: 'Приседания с гирей у груди',
+    muscleGroups: ['quads', 'glutes'],
+    equipment: 'kettlebell',
+    movement: 'squat',
+    defaultSets: 3,
+    defaultReps: 12,
+    description:
+      'Держи гирю двумя руками у груди, локти смотрят вниз. Садись между ног, колени направляй по линии носков, спина прямая. Вставай через всю стопу.',
+  },
+  {
+    id: 'kettlebell-sumo-squat',
+    name: 'Приседания сумо с гирей',
+    muscleGroups: ['quads', 'glutes', 'hamstrings'],
+    equipment: 'kettlebell',
+    movement: 'squat',
+    defaultSets: 3,
+    defaultReps: 12,
+    description:
+      'Поставь стопы намного шире плеч, носки разверни наружу. Держи гирю в опущенных руках между ног и садись с прямой спиной, колени направляй по линии носков.',
+  },
+  {
+    id: 'kettlebell-row',
+    name: 'Тяга гири в наклоне',
+    muscleGroups: ['back', 'biceps', 'forearms'],
+    equipment: 'kettlebell',
+    defaultSets: 3,
+    defaultReps: 10,
+    description:
+      'Обопрись рукой и коленом о скамью, спина прямая. Тяни гирю к поясу, локоть веди вдоль корпуса, и медленно опускай. Повторения считай на каждую руку.',
+  },
+  {
+    id: 'kettlebell-side-bend',
+    name: 'Наклоны в сторону с гирей',
+    muscleGroups: ['abs'],
+    equipment: 'kettlebell',
+    defaultSets: 3,
+    defaultReps: 12,
+    description:
+      'Держи гирю в одной руке, другую заведи за голову. Медленно наклонись в сторону гири и вернись за счёт мышц живота, не подаваясь вперёд. Повторения считай на каждую сторону.',
+  },
+  {
+    id: 'kettlebell-twist',
+    name: 'Повороты корпуса с гирей',
+    muscleGroups: ['abs'],
+    equipment: 'kettlebell',
+    defaultSets: 3,
+    defaultReps: 16,
+    description:
+      'Сядь на пол, согни колени и немного отклонись назад с прямой спиной. Держи гирю двумя руками и поворачивай корпус вправо и влево. Каждый поворот считай за повторение.',
+  },
 ];
 
 export const exerciseTypes = {
   dumbbell: 'Гантели',
+  kettlebell: 'Гиря',
   'push-up': 'Отжимания',
   squat: 'Приседания',
 };
 
 export type ExerciseType = keyof typeof exerciseTypes;
 
-/** Приседания с гантелями относятся сразу к двум типам */
+/** Приседания с гантелями или гирей относятся сразу к двум типам */
 export const isOfType = ({ equipment, movement }: Exercise, type: ExerciseType) =>
   equipment === type || movement === type;
 
-export const targetOf = (habit: Habit, exercise: Exercise): Target =>
+export const targetOf = (habit: Pick<Habit, 'targets'>, exercise: Exercise): Target =>
   habit.targets?.[exercise.id] ?? { sets: exercise.defaultSets, reps: exercise.defaultReps };

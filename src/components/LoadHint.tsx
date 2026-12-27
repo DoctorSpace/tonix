@@ -20,11 +20,11 @@ export function LoadHint() {
         Можно повысить нагрузку
       </h2>
       <p>
-        Прошлая неделя прошла без пропусков. Желательно взять гантели тяжелее или добавить
+        Прошлая неделя прошла без пропусков. Желательно взять вес побольше или добавить
         повторения в плане, но это не обязательно.
       </p>
       <div className="actions">
-        <Link className="button secondary" to="/settings">
+        <Link className="button secondary" to="/plan">
           Изменить план
         </Link>
         <button type="button" className="button secondary" onClick={() => setSeen(monday)}>

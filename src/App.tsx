@@ -5,14 +5,10 @@ import { useApp } from './state';
 
 const links = [
   { to: '/', icon: 'today', label: 'Сегодня' },
+  { to: '/plan', icon: 'plan', label: 'План' },
   { to: '/report', icon: 'report', label: 'Отчёт' },
   { to: '/exercises', icon: 'exercises', label: 'Упражнения' },
-  { to: '/settings', icon: 'settings', label: 'Настройки' },
 ] as const;
-
-// В типах React 18 этих атрибутов ещё нет
-const menu = { id: 'menu', popover: 'auto' };
-const menuButton = { popovertarget: 'menu' };
 
 export function Layout() {
   const { state, saveFailed, drive } = useApp();
@@ -35,10 +31,7 @@ export function Layout() {
           <Icon name="exercises" />
           Tonix
         </span>
-        <button type="button" className="icon-button menu-button" aria-label="Меню" {...menuButton}>
-          <Icon name="menu" />
-        </button>
-        <nav aria-label="Разделы" {...menu} onClick={(e) => e.currentTarget.hidePopover()}>
+        <nav aria-label="Разделы">
           {links.map(({ to, icon, label }) => (
             <NavLink key={to} to={to}>
               <Icon name={icon} />
@@ -46,6 +39,10 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+        <NavLink to="/settings" aria-label="Настройки">
+          <Icon name="settings" />
+          <span>Настройки</span>
+        </NavLink>
       </header>
       {saveFailed && (
         <p className="card" role="alert">

@@ -1,28 +1,36 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import type { Exercise } from '../data/exercises';
 import { formatWeight } from '../lib/volume';
 import { useApp } from '../state';
 
 interface Props {
-  bodyweight: boolean;
-  /** Прошлый вес: подставится, если такая гантель ещё есть в инвентаре */
+  equipment: Exercise['equipment'];
+  /** Прошлый вес: подставится, если он ещё есть в инвентаре */
   lastWeight?: number;
   reps: number;
   onSubmit: (weightKg: number, reps: number) => void;
 }
 
-export function SetForm({ bodyweight, lastWeight, reps: initialReps, onSubmit }: Props) {
-  const { dumbbells } = useApp().state.inventory;
+export function SetForm({ equipment, lastWeight, reps: initialReps, onSubmit }: Props) {
+  const { dumbbells, kettlebells = [] } = useApp().state.inventory;
+  const bodyweight = equipment === 'bodyweight';
+  const kettlebell = equipment === 'kettlebell';
+  const weights = kettlebell ? kettlebells : dumbbells;
   const [picked, setPicked] = useState(lastWeight);
   const [reps, setReps] = useState(String(initialReps));
-  const weight = dumbbells.find((kg) => kg === picked) ?? dumbbells[0];
+  const weight = weights.find((kg) => kg === picked) ?? weights[0];
 
   if (!bodyweight && weight === undefined) {
     return (
       <section className="card stack">
-        <p>В инвентаре нет гантелей, а это упражнение без них не записать.</p>
-        <Link className="button" to="/settings">
-          Добавить гантели
+        <p>
+          В инвентаре нет{' '}
+          {kettlebell ? 'гири, а это упражнение без неё' : 'гантелей, а это упражнение без них'} не
+          записать.
+        </p>
+        <Link className="button" to="/plan">
+          {kettlebell ? 'Добавить гирю' : 'Добавить гантели'}
         </Link>
       </section>
     );
@@ -37,9 +45,9 @@ export function SetForm({ bodyweight, lastWeight, reps: initialReps, onSubmit }:
     <form className="set-form" onSubmit={submit}>
       {!bodyweight && (
         <label>
-          Гантель
+          {kettlebell ? 'Гиря' : 'Гантель'}
           <select value={weight} onChange={(e) => setPicked(Number(e.target.value))}>
-            {dumbbells.map((kg) => (
+            {weights.map((kg) => (
               <option key={kg} value={kg}>
                 {formatWeight(kg)}
               </option>

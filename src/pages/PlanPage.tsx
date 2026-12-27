@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { BodyMap } from '../components/BodyMap';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { DayPicker } from '../components/DayPicker';
+import { DragHandle } from '../components/DragHandle';
 import { ExerciseFilter } from '../components/ExerciseFilter';
 import { ExerciseThumb } from '../components/ExerciseImage';
 import { Icon } from '../components/icons';
@@ -10,6 +11,7 @@ import { RemoveExercise } from '../components/RemoveExercise';
 import { targetOf, type Exercise, type Target } from '../data/exercises';
 import { muscleNames, type MuscleGroup } from '../data/muscleMap';
 import { dayKey } from '../lib/date';
+import { blocksOf, joinBlocks, move, planOf } from '../lib/plan';
 import { plannedLoad } from '../lib/volume';
 import { useApp, type Habit } from '../state';
 
@@ -24,9 +26,11 @@ const musclesOf = (exercise: Exercise) =>
 export function PlanPage() {
   const { state, dispatch, exercises, exerciseById } = useApp();
   const { habitId } = useParams();
+  /** Отмеченные для суперсета, вне режима выбора — undefined */
+  const [picking, setPicking] = useState<string[]>();
   const habit = state.habits.find(({ id, removed }) => id === habitId && !removed);
 
-  if (!habit) return <Navigate to="/settings" replace />;
+  if (!habit) return <Navigate to="/plan" replace />;
 
   const { id, exerciseIds } = habit;
   const chosen = exerciseIds.flatMap((exerciseId) => exerciseById.get(exerciseId) ?? []);
@@ -35,17 +39,107 @@ export function PlanPage() {
   const load = plannedLoad(habit, exerciseById);
   const worked = (Object.entries(load) as [MuscleGroup, number][]).sort((a, b) => b[1] - a[1]);
 
-  const setExercises = (next: string[]) =>
-    dispatch({ type: 'updateHabit', id, changes: { exerciseIds: next } });
+  const blocks = blocksOf(habit);
+  const picked = exerciseIds.filter((item) => picking?.includes(item));
 
-  const setTarget = (exercise: Exercise, change: Partial<Target>) =>
-    dispatch({
-      type: 'updateHabit',
-      id,
-      changes: {
-        targets: { ...habit.targets, [exercise.id]: { ...targetOf(habit, exercise), ...change } },
-      },
-    });
+  const withTarget = (ids: string[], change: Partial<Target>) => ({
+    ...habit.targets,
+    ...Object.fromEntries(
+      chosen
+        .filter((exercise) => ids.includes(exercise.id))
+        .map((exercise) => [exercise.id, { ...targetOf(habit, exercise), ...change }]),
+    ),
+  });
+
+  const setTarget = (ids: string[], change: Partial<Target>) =>
+    dispatch({ type: 'updateHabit', id, changes: { targets: withTarget(ids, change) } });
+
+  const setBlocks = (next: string[][], targets = habit.targets) =>
+    dispatch({ type: 'updateHabit', id, changes: { ...planOf(next), targets } });
+
+  const add = (exerciseId: string) => setBlocks([...blocks, [exerciseId]]);
+
+  // Подходы у суперсета общие, поэтому берём наибольшее число
+  const unite = () => {
+    const sets = Math.max(
+      ...chosen
+        .filter((exercise) => picked.includes(exercise.id))
+        .map((exercise) => targetOf(habit, exercise).sets),
+    );
+    setBlocks(joinBlocks(blocks, picked), withTarget(picked, { sets }));
+    setPicking(undefined);
+  };
+
+  const row = (exerciseId: string, blockIndex: number) => {
+    const exercise = exerciseById.get(exerciseId);
+    if (!exercise) return null;
+    const target = targetOf(habit, exercise);
+    const block = blocks[blockIndex];
+    const superset = block.length > 1;
+    const index = superset ? block.indexOf(exerciseId) : blockIndex;
+    const reorder = (from: number, to: number) =>
+      setBlocks(superset ? blocks.with(blockIndex, move(block, from, to)) : move(blocks, from, to));
+    return (
+      <li key={exerciseId} data-index={index}>
+        <div>
+          <ExerciseThumb exercise={exercise} />
+          <MoveButtons
+            name={exercise.name}
+            index={index}
+            count={superset ? block.length : blocks.length}
+            onMove={reorder}
+          />
+        </div>
+        <div className="grow">
+          <p>{exercise.name}</p>
+          <div className="fields">
+            {!superset && (
+              <CountSelect
+                label="Подходы"
+                max={MAX_SETS}
+                value={target.sets}
+                onChange={(sets) => setTarget([exerciseId], { sets })}
+              />
+            )}
+            <CountSelect
+              label="Повторения"
+              max={MAX_REPS}
+              value={target.reps}
+              onChange={(reps) => setTarget([exerciseId], { reps })}
+            />
+          </div>
+        </div>
+        {picking ? (
+          <input
+            type="checkbox"
+            className="pick"
+            aria-label={`В суперсет: ${exercise.name}`}
+            checked={picking.includes(exerciseId)}
+            onChange={(e) =>
+              setPicking(
+                e.target.checked
+                  ? [...picking, exerciseId]
+                  : picking.filter((item) => item !== exerciseId),
+              )
+            }
+          />
+        ) : (
+          <div>
+            <button
+              className="icon-button"
+              aria-label={`Убрать из тренировки: ${exercise.name}`}
+              onClick={() =>
+                setBlocks(blocks.map((ids) => ids.filter((item) => item !== exerciseId)))
+              }
+            >
+              <Icon name="remove" />
+            </button>
+            {(superset ? block : blocks).length > 1 && <DragHandle onMove={reorder} />}
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <>
@@ -62,7 +156,7 @@ export function PlanPage() {
           «{habit.title}» исчезнет из плана, вернуть её не получится. Записанные подходы останутся в
           отчёте.
         </ConfirmButton>
-        <Link className="button compact" to="/settings">
+        <Link className="button compact" to="/plan">
           Готово
         </Link>
       </div>
@@ -77,7 +171,23 @@ export function PlanPage() {
           </section>
 
           <section className="card">
-            <h2>В тренировке</h2>
+            <div className="between">
+              <h2>В тренировке</h2>
+              {chosen.length > 1 && (
+                <button
+                  type="button"
+                  className="button secondary compact"
+                  onClick={() => setPicking(picking ? undefined : [])}
+                >
+                  {picking ? 'Отмена' : 'Собрать суперсет'}
+                </button>
+              )}
+            </div>
+            {picking && (
+              <p className="muted">
+                Отметь два упражнения или больше: их подходы будут чередоваться без отдыха.
+              </p>
+            )}
             {chosen.length === 0 && <p className="muted">Пусто. Выбери упражнения ниже.</p>}
             {worked.length > 0 && (
               <div className="planned">
@@ -96,41 +206,50 @@ export function PlanPage() {
               </div>
             )}
             <ul className="lines">
-              {chosen.map((exercise) => {
-                const target = targetOf(habit, exercise);
+              {blocks.map((ids, index) => {
+                if (ids.length === 1) return row(ids[0], index);
+                const first = exerciseById.get(ids[0]);
                 return (
-                  <li key={exercise.id}>
-                    <ExerciseThumb exercise={exercise} />
-                    <div className="grow">
-                      <p>{exercise.name}</p>
-                      <div className="fields">
-                        <CountSelect
-                          label="Подходы"
-                          max={MAX_SETS}
-                          value={target.sets}
-                          onChange={(sets) => setTarget(exercise, { sets })}
-                        />
-                        <CountSelect
-                          label="Повторения"
-                          max={MAX_REPS}
-                          value={target.reps}
-                          onChange={(reps) => setTarget(exercise, { reps })}
-                        />
-                      </div>
+                  <li key={ids.toSorted().join('+')} className="superset" data-index={index}>
+                    <div className="between">
+                      <h3 className="grow">Суперсет</h3>
+                      <MoveButtons
+                        name="суперсет"
+                        index={index}
+                        count={blocks.length}
+                        onMove={(from, to) => setBlocks(move(blocks, from, to))}
+                      />
+                      {!picking && blocks.length > 1 && (
+                        <DragHandle onMove={(from, to) => setBlocks(move(blocks, from, to))} />
+                      )}
+                      <button
+                        type="button"
+                        className="button secondary compact"
+                        onClick={() =>
+                          setBlocks(blocks.toSpliced(index, 1, ...ids.map((item) => [item])))
+                        }
+                      >
+                        Разделить
+                      </button>
                     </div>
-                    <button
-                      className="icon-button"
-                      aria-label={`Убрать из тренировки: ${exercise.name}`}
-                      onClick={() =>
-                        setExercises(exerciseIds.filter((item) => item !== exercise.id))
-                      }
-                    >
-                      <Icon name="remove" />
-                    </button>
+                    {first && (
+                      <CountSelect
+                        label="Подходы суперсета"
+                        max={MAX_SETS}
+                        value={targetOf(habit, first).sets}
+                        onChange={(sets) => setTarget(ids, { sets })}
+                      />
+                    )}
+                    <ul className="lines">{ids.map((exerciseId) => row(exerciseId, index))}</ul>
                   </li>
                 );
               })}
             </ul>
+            {picking && (
+              <button type="button" className="button" disabled={picked.length < 2} onClick={unite}>
+                Объединить в суперсет
+              </button>
+            )}
           </section>
         </div>
 
@@ -151,7 +270,7 @@ export function PlanPage() {
                         <button
                           className="icon-button accent"
                           aria-label={`Добавить в тренировку: ${exercise.name}`}
-                          onClick={() => setExercises([...exerciseIds, exercise.id])}
+                          onClick={() => add(exercise.id)}
                         >
                           <Icon name="add" />
                         </button>
@@ -163,10 +282,42 @@ export function PlanPage() {
             </section>
           )}
 
-          <CustomExerciseForm onAdd={(exerciseId) => setExercises([...exerciseIds, exerciseId])} />
+          <CustomExerciseForm onAdd={add} />
         </div>
       </div>
     </>
+  );
+}
+
+interface MoveButtonsProps {
+  name: string;
+  index: number;
+  count: number;
+  onMove: (from: number, to: number) => void;
+}
+
+function MoveButtons({ name, index, count, onMove }: MoveButtonsProps) {
+  const button = (step: -1 | 1, label: string) => (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={`${label}: ${name}`}
+      disabled={index + step < 0 || index + step >= count}
+      onClick={(e) => {
+        const { currentTarget } = e;
+        onMove(index, index + step);
+        // При перестановке строки браузер снимает фокус с кнопки
+        setTimeout(() => currentTarget.focus());
+      }}
+    >
+      <Icon name={step === -1 ? 'up' : 'down'} />
+    </button>
+  );
+  return (
+    <div className="move">
+      {button(-1, 'Выше')}
+      {button(1, 'Ниже')}
+    </div>
   );
 }
 

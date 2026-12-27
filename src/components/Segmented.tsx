@@ -18,7 +18,8 @@ export function Segmented<T extends string | number>({ legend, options, value, o
       const option = track.current!.querySelector<HTMLElement>('.option:has(:checked)');
       if (!option) return;
       glider.current!.style.width = `${option.offsetWidth}px`;
-      glider.current!.style.transform = `translateX(${option.offsetLeft}px)`;
+      glider.current!.style.height = `${option.offsetHeight}px`;
+      glider.current!.style.transform = `translate(${option.offsetLeft}px, ${option.offsetTop}px)`;
     };
     move();
     const observer = new ResizeObserver(move);

@@ -51,7 +51,7 @@ export function TodayPage() {
         ) : (
           <>
             <p>В плане ни одного дня. Гантели подозревают отпуск.</p>
-            <Link className="button" to="/settings">
+            <Link className="button" to="/plan">
               Выбрать дни тренировок
             </Link>
           </>
