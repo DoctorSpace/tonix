@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BarChart } from '../components/BarChart';
 import { BodyMap } from '../components/BodyMap';
 import { ExerciseThumb } from '../components/ExerciseImage';
+import { SetEditor } from '../components/SetEditor';
 import { Segmented } from '../components/Segmented';
 import { Totals } from '../components/Totals';
 import { addDays, dayKey, formatDay, formatLongDay } from '../lib/date';
@@ -13,11 +14,28 @@ const ALL_TIME = 0;
 const DAYS_STEP = 10;
 
 export function ReportPage() {
-  const { state, exerciseById } = useApp();
-  const { sets } = state;
+  const { sets, dispatch, exerciseById } = useApp();
   const [period, setPeriod] = useState(7);
   const [picked, setPicked] = useState<string>();
   const [shown, setShown] = useState(DAYS_STEP);
+  const [editing, setEditing] = useState<WorkoutSet>();
+  const [removedId, setRemovedId] = useState<string>();
+
+  const undo = removedId && (
+    <div key={removedId} className="undo" role="status">
+      Подход удалён
+      <button
+        type="button"
+        autoFocus
+        onClick={() => {
+          dispatch({ type: 'updateSet', id: removedId, changes: { removed: false } });
+          setRemovedId(undefined);
+        }}
+      >
+        Вернуть
+      </button>
+    </div>
+  );
 
   if (sets.length === 0) {
     return (
@@ -27,6 +45,7 @@ export function ReportPage() {
         <Link className="button" to="/">
           Перейти к тренировке
         </Link>
+        {undo}
       </>
     );
   }
@@ -84,8 +103,7 @@ export function ReportPage() {
               <section className="card">
                 <h2>Объём по дням</h2>
                 <p className="muted">
-                  Нажми на день, чтобы увидеть только его. Упражнения без веса в объём не
-                  входят.
+                  Нажми на день, чтобы увидеть только его. Упражнения без веса в объём не входят.
                 </p>
                 <BarChart
                   days={days.map((day) => {
@@ -115,8 +133,9 @@ export function ReportPage() {
                     </button>
                   )}
                 </div>
+                <p className="muted">Нажми на подход, чтобы исправить или удалить его.</p>
                 {visibleDays.map((day) => (
-                  <DaySets key={day} day={day} sets={byDay.get(day)!} />
+                  <DaySets key={day} day={day} sets={byDay.get(day)!} onEdit={setEditing} />
                 ))}
                 {!pickedSets && trained.length > shown && (
                   <button
@@ -132,11 +151,29 @@ export function ReportPage() {
           </div>
         </>
       )}
+      {editing && (
+        <SetEditor
+          key={editing.id}
+          set={editing}
+          onRemove={() => {
+            dispatch({ type: 'updateSet', id: editing.id, changes: { removed: true } });
+            setRemovedId(editing.id);
+          }}
+          onClose={() => setEditing(undefined)}
+        />
+      )}
+      {undo}
     </>
   );
 }
 
-function DaySets({ day, sets }: { day: string; sets: WorkoutSet[] }) {
+interface DaySetsProps {
+  day: string;
+  sets: WorkoutSet[];
+  onEdit: (set: WorkoutSet) => void;
+}
+
+function DaySets({ day, sets, onEdit }: DaySetsProps) {
   const { exerciseById } = useApp();
   return (
     <section className="day">
@@ -154,9 +191,15 @@ function DaySets({ day, sets }: { day: string; sets: WorkoutSet[] }) {
                   <p className="muted">{describeSets(done)}</p>
                   <ol className="done" aria-label="Подходы">
                     {done.map((set) => (
-                      <li key={set.id} className={isDone(set) ? undefined : 'skipped'}>
-                        {set.weightKg > 0 && `${formatWeight(set.weightKg)} `}
-                        {isDone(set) ? `× ${set.reps}` : 'Пропущен'}
+                      <li key={set.id}>
+                        <button
+                          type="button"
+                          className={isDone(set) ? undefined : 'skipped'}
+                          onClick={() => onEdit(set)}
+                        >
+                          {set.weightKg > 0 && `${formatWeight(set.weightKg)} `}
+                          {isDone(set) ? `× ${set.reps}` : 'Пропущен'}
+                        </button>
                       </li>
                     ))}
                   </ol>

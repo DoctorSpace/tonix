@@ -46,6 +46,21 @@ test('стёртые данные не возвращаются с другог�
   }
 });
 
+test('удалённый и исправленный подход не возвращается с другого устройства', () => {
+  const at = '2026-12-21T10:00:00Z';
+  const later = '2026-12-21T11:00:00Z';
+  const old = state({ sets: [set('1', at), set('2', at)] });
+  const edited = state({
+    sets: [
+      { ...set('1', at), removed: true, updatedAt: later },
+      { ...set('2', at), reps: 8, updatedAt: later },
+    ],
+  });
+  for (const { sets } of [mergeState(old, edited), mergeState(edited, old)]) {
+    assert.deepEqual(sets.map(({ removed, reps }) => [!!removed, reps]), [[true, 10], [false, 8]]);
+  }
+});
+
 test('разделы будущих версий сохраняются, повторное объединение ничего не меняет', () => {
   const local = state({ habits: [habit('a'), habit('x')] });
   const remote = state({ habits: [habit('y'), habit('a')], activities: [{ id: 's', type: 'steps' }] });

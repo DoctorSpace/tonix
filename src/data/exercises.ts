@@ -37,6 +37,46 @@ export const exercises: Exercise[] = [
       'Ляг на скамью или на пол, сведи лопатки, стопы прижми к полу. Опускай гантели к краям груди, локти держи под углом около 45° к корпусу. Выжимай вверх, не сталкивая гантели.',
   },
   {
+    id: 'dumbbell-fly',
+    name: 'Разводка гантелей лёжа',
+    muscleGroups: ['chest', 'shoulders'],
+    equipment: 'dumbbell',
+    defaultSets: 3,
+    defaultReps: 12,
+    description:
+      'Ляг на скамью, подними гантели над грудью ладонями друг к другу, локти чуть согнуты. Медленно разведи руки в стороны до уровня груди и сведи обратно по той же дуге. Угол в локтях не меняй, вес бери легче, чем в жиме.',
+  },
+  {
+    id: 'incline-press',
+    name: 'Жим на наклонной скамье',
+    muscleGroups: ['chest', 'shoulders', 'triceps'],
+    equipment: 'dumbbell',
+    defaultSets: 3,
+    defaultReps: 10,
+    description:
+      'Подними спинку скамьи на 30–45°, лопатки сведи и прижми к ней. Опускай гантели к верху груди, локти держи под углом около 45° к корпусу. Выжимай вверх, не отрывая поясницу и таз от скамьи.',
+  },
+  {
+    id: 'incline-fly',
+    name: 'Разводка на наклонной скамье',
+    muscleGroups: ['chest', 'shoulders'],
+    equipment: 'dumbbell',
+    defaultSets: 3,
+    defaultReps: 12,
+    description:
+      'Подними спинку скамьи на 30–45°. Держи гантели над грудью ладонями друг к другу, локти чуть согнуты. Медленно разведи руки до уровня груди и сведи обратно, не выпрямляя и не сгибая локти.',
+  },
+  {
+    id: 'pullover',
+    name: 'Пуловер с гантелью',
+    muscleGroups: ['chest', 'back', 'triceps'],
+    equipment: 'dumbbell',
+    defaultSets: 3,
+    defaultReps: 12,
+    description:
+      'Ляг на скамью головой к краю и держи одну гантель двумя руками над грудью. Опускай её по дуге за голову, локти чуть согнуты, поясницу не прогибай. Остановись, когда почувствуешь растяжение, и верни гантель тем же путём.',
+  },
+  {
     id: 'overhead-press',
     name: 'Жим стоя',
     muscleGroups: ['shoulders', 'triceps'],
@@ -293,6 +333,9 @@ export const exercises: Exercise[] = [
       'Сядь на пол, согни колени и немного отклонись назад с прямой спиной. Держи гирю двумя руками и поворачивай корпус вправо и влево. Каждый поворот считай за повторение.',
   },
 ];
+
+export const pictureOf = ({ id, picture = id }: Exercise, phase: 1 | 2) =>
+  `./exercises/${picture}-${phase}.svg`;
 
 export const exerciseTypes = {
   dumbbell: 'Гантели',

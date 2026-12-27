@@ -7,11 +7,11 @@ import { Icon } from './icons';
 
 /** Подсказка живёт до конца недели или до нажатия «Оставить как есть» */
 export function LoadHint() {
-  const { state, exerciseById } = useApp();
+  const { state, sets, exerciseById } = useApp();
   const [seen, setSeen] = useLocalStorage(`${STORAGE_PREFIX}load-hint`, '');
   const monday = lastMonday(dayKey());
 
-  if (seen === monday || !isFullWeek(state.habits, state.sets, exerciseById, monday)) return null;
+  if (seen === monday || !isFullWeek(state.habits, sets, exerciseById, monday)) return null;
 
   return (
     <section className="card stack">

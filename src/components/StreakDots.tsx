@@ -10,7 +10,7 @@ export function StreakDots({ streak }: { streak: number }) {
     <div>
       <p>
         <span className="number">{streak}</span>{' '}
-        {plural(streak, 'тренировка', 'тренировки', 'тренировок')} подряд
+        {plural(streak, 'тренировка', 'тренировки', 'тренировок')} без пропусков
       </p>
       <div className="plates" aria-hidden="true">
         {Array.from({ length: LENGTH }, (_, i) => (

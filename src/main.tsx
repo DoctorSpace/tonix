@@ -7,6 +7,10 @@ import './styles/base.css';
 
 if (import.meta.env.DEV) await import('./devDate');
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppProvider>

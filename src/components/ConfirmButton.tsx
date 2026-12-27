@@ -8,6 +8,8 @@ interface Props {
   title: string;
   confirmLabel: string;
   cancelLabel: string;
+  /** Действие нельзя отменить: кнопка в окне красная */
+  danger?: boolean;
   onConfirm: () => void;
   children: ReactNode;
 }
@@ -20,6 +22,7 @@ export function ConfirmButton({
   title,
   confirmLabel,
   cancelLabel,
+  danger,
   onConfirm,
   children,
 }: Props) {
@@ -54,7 +57,7 @@ export function ConfirmButton({
             >
               {cancelLabel}
             </button>
-            <button type="button" className="button" onClick={confirm}>
+            <button type="button" className={danger ? 'button danger' : 'button'} onClick={confirm}>
               {confirmLabel}
             </button>
           </div>

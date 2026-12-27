@@ -28,7 +28,7 @@ export function BodyMap({ intensity, onSelect }: Props) {
     <div className={styles.wrap}>
       <svg
         className={styles.svg}
-        viewBox="0 0 400 600"
+        viewBox="0 0 400 620"
         role="group"
         aria-label={onSelect ? 'Выбор группы мышц' : 'Нагрузка на группы мышц'}
         onKeyDown={(e) => e.key === 'Escape' && setActive(undefined)}
@@ -74,7 +74,7 @@ export function BodyMap({ intensity, onSelect }: Props) {
                 />
               );
             })}
-            <text className={styles.caption} y={592}>
+            <text className={styles.caption} y={610}>
               {title}
             </text>
           </g>
@@ -83,7 +83,7 @@ export function BodyMap({ intensity, onSelect }: Props) {
       {active && (
         <div
           className={styles.tooltip}
-          style={{ left: `${active.x / 4}%`, top: `${active.top / 6}%` }}
+          style={{ left: `${active.x / 4}%`, top: `${active.top / 6.2}%` }}
           aria-hidden="true"
         >
           {label(active.muscle)}

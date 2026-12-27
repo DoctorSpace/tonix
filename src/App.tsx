@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useLayoutEffect, useRef } from 'react';
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { Icon } from './components/icons';
 import { useApp } from './state';
 
@@ -10,19 +10,43 @@ const links = [
   { to: '/exercises', icon: 'exercises', label: 'Упражнения' },
 ] as const;
 
+// Место на странице восстанавливаем сами: браузер делает это раньше, чем React её нарисует
+history.scrollRestoration = 'manual';
+
 export function Layout() {
   const { state, saveFailed, drive } = useApp();
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const navigationType = useNavigationType();
+  const positions = useRef(new Map<string, number>());
+  const opened = useRef(false);
   const { theme } = state.settings;
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  // Скобки обязательны: в новых Chrome scrollTo возвращает Promise, а React ждёт функцию очистки
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+  useLayoutEffect(() => {
+    // По кнопке «Назад» страница открывается там, где её оставили
+    window.scrollTo(0, navigationType === 'POP' ? (positions.current.get(key) ?? 0) : 0);
+
+    const heading = document.querySelector<HTMLElement>('main h1');
+    const section = pathname.startsWith('/workout')
+      ? 'Тренировка'
+      : (links.find(({ to }) => to === pathname)?.label ?? heading?.textContent);
+    document.title = `${section} — Tonix`;
+    // Фокус на заголовке сообщает о новой странице программам чтения с экрана
+    if (opened.current && heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+    opened.current = true;
+
+    const save = () => {
+      positions.current.set(key, window.scrollY);
+    };
+    window.addEventListener('scroll', save);
+    return () => window.removeEventListener('scroll', save);
+  }, [key]);
 
   return (
     <div className="layout">

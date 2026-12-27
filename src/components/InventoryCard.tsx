@@ -16,6 +16,7 @@ export function InventoryCard() {
   const [kind, setKind] = useState<WeightKind>('dumbbells');
   const [weight, setWeight] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  const weightInput = useRef<HTMLInputElement>(null);
   const titleId = useId();
 
   const save = (target: WeightKind, next: number[]) =>
@@ -24,6 +25,7 @@ export function InventoryCard() {
   const open = () => {
     setWeight('');
     dialog.current!.showModal();
+    weightInput.current!.focus();
   };
 
   const add = (e: FormEvent) => {
@@ -98,6 +100,7 @@ export function InventoryCard() {
           <label>
             {kind === 'kettlebells' ? 'Вес гири, кг' : 'Вес одной гантели, кг'}
             <input
+              ref={weightInput}
               type="number"
               inputMode="decimal"
               min={0.5}

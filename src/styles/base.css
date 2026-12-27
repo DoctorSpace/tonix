@@ -58,9 +58,9 @@ h3 {
   font-size: var(--size-body);
 }
 
-/* Название своего упражнения может быть одним длинным словом */
-article h2 {
-  overflow-wrap: anywhere;
+/* Сюда фокус ставит приложение при переходе, нажать заголовок нельзя */
+h1:focus {
+  outline: none;
 }
 
 a {
@@ -84,6 +84,12 @@ select {
 
 :root {
   --nav-height: 64px;
+  /* Элемент под фокусом не прячется за шапкой и вкладками */
+  scroll-padding: 76px 0 calc(var(--nav-height) + var(--space-4));
+}
+
+:root:has(.toolbar) {
+  scroll-padding-top: 136px;
 }
 
 .layout {
@@ -233,8 +239,7 @@ dialog::backdrop {
 }
 
 /* Две колонки на широком экране, одна на телефоне */
-.split,
-.cards {
+.split {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
@@ -277,7 +282,11 @@ dialog::backdrop {
 
 /* Рисунок уменьшен, а подписи под ним должны читаться */
 .planned svg text {
-  font-size: 28px;
+  font-size: 36px;
+}
+
+.info svg text {
+  font-size: 32px;
 }
 
 .muscle-filter {
@@ -322,6 +331,8 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
   list-style: none;
@@ -332,11 +343,11 @@ dialog::backdrop {
   display: none;
 }
 
-.curtain summary svg {
+.curtain summary > svg {
   transition: rotate var(--spring);
 }
 
-.curtain [open] summary svg {
+.curtain [open] summary > svg {
   rotate: 180deg;
 }
 
@@ -424,11 +435,27 @@ dialog::backdrop {
   color: var(--text);
 }
 
+/* Удаление и сброс, которые нельзя отменить */
+.danger {
+  --edge: #7a1510;
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+
+.secondary.danger {
+  --edge: var(--line);
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--danger);
+}
+
 .compact {
   flex: none;
   align-self: center;
   width: auto;
-  padding: var(--space-2) var(--space-3);
+  min-height: 44px;
+  padding: 10px var(--space-3);
   font-size: var(--size-small);
 }
 
@@ -482,15 +509,22 @@ dialog::backdrop {
   pointer-events: none;
 }
 
-/* Стрелки помещаются под рисунком упражнения */
-.move {
+/* Порядок меняется в отдельной строке: рядом с полями пальцем не попасть */
+.tools {
   display: flex;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-right: calc(-1 * var(--space-3));
 }
 
-.move .icon-button {
-  width: 32px;
-  height: 40px;
+.tools .icon-button {
   margin: 0;
+}
+
+.lines li:has(> .tools) {
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 
 /* Без touch-action палец прокручивал бы страницу вместо перетаскивания */
@@ -500,11 +534,6 @@ dialog::backdrop {
   touch-action: none;
   user-select: none;
   -webkit-touch-callout: none;
-}
-
-.superset .between .handle {
-  width: 32px;
-  margin: 0;
 }
 
 /* Строка летит над соседними, но не поверх закреплённых кнопок */
@@ -613,6 +642,26 @@ dialog::backdrop {
   width: 100%;
 }
 
+.preset-row .info {
+  margin-right: calc(-1 * var(--space-3));
+}
+
+.bare .icon-button {
+  margin: 0;
+}
+
+.catalog h2 {
+  font-size: var(--size-body);
+}
+
+:is(.catalog, .workout) details {
+  background: var(--panel);
+}
+
+.catalog .preset-row .info {
+  padding-top: 18px;
+}
+
 /* Окно слева от значка не закрывает значки соседних тренировок */
 .preset-row .info > .card {
   right: 100%;
@@ -635,6 +684,42 @@ dialog::backdrop {
 
 .plan-item .between {
   align-items: center;
+}
+
+.plan-item .between > a {
+  padding: 10px 0;
+}
+
+.undo-last {
+  align-items: center;
+}
+
+.undo {
+  position: sticky;
+  bottom: calc(var(--nav-height) + var(--space-4));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-4);
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.undo button {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.undo :focus-visible {
+  outline-color: var(--bg);
 }
 
 .grow {
@@ -738,7 +823,7 @@ dialog::backdrop {
 .option {
   position: relative;
   flex: 1 1 auto;
-  padding: var(--space-2) 6px;
+  padding: 10px 6px;
   border-radius: var(--radius);
   font-size: var(--size-small);
   line-height: 24px;
@@ -754,6 +839,7 @@ dialog::backdrop {
 .chip {
   position: relative;
   isolation: isolate;
+  min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
@@ -874,6 +960,7 @@ label:not(.chip, .option) > input,
 label > select {
   display: block;
   width: 100%;
+  min-height: 44px;
   margin-top: var(--space-1);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line-strong);
@@ -1126,22 +1213,44 @@ progress::-moz-progress-bar {
   left: 72px;
 }
 
+/* Подходы лежат поверх растянутой на строку кнопки с рисунком */
 .done {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: var(--space-1) 0 0;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .done li {
   min-height: 0;
-  padding: 2px var(--space-2);
+  padding: 0;
   border: 0;
-  border-radius: 6px;
+}
+
+.done button {
+  position: relative;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
   background: var(--tint);
   font-size: var(--size-small);
+  cursor: pointer;
+}
+
+/* Нажатие ловится чуть шире плашки: вместе с отступом выходит 44px */
+.done button::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.done button:hover {
+  outline: 1px solid var(--line-strong);
 }
 
 .done .skipped {
@@ -1191,14 +1300,90 @@ progress::-moz-progress-bar {
   }
 
   .planned {
-    grid-template-columns: 108px minmax(0, 1fr);
+    grid-template-columns: 120px minmax(0, 1fr);
     gap: var(--space-2);
+  }
+
+  .planned svg text {
+    font-size: 44px;
+  }
+}
+
+/* Такая ширина бывает только при сильном увеличении */
+@media (max-width: 300px) {
+  :root {
+    --size-display: 24px;
+  }
+
+  .between,
+  .lines li {
+    flex-wrap: wrap;
+  }
+
+  .between > .grow {
+    flex-basis: 100%;
+  }
+
+  .planned {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Подпись не помещается, но для программ чтения с экрана остаётся */
+  nav a {
+    min-width: 0;
+    font-size: 0;
+  }
+
+  nav a svg {
+    padding: 2px var(--space-2);
+  }
+
+  header > a {
+    margin-right: -4px;
+  }
+
+  header > a svg {
+    padding: 2px;
+  }
+
+  .days {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .preset-row {
+    gap: 0;
+  }
+
+  .preset-row .thumb {
+    display: none;
+  }
+
+  .preset-row details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .title,
+  .button {
+    min-width: 0;
+    padding-inline: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+
+  .undo-last,
+  .set-form {
+    display: grid;
   }
 }
 
 @media (min-width: 640px) {
   :root {
     --nav-height: 0px;
+    scroll-padding-top: var(--space-4);
+  }
+
+  :root:has(.toolbar) {
+    scroll-padding-top: 80px;
   }
 
   .layout {
@@ -1286,8 +1471,7 @@ progress::-moz-progress-bar {
 }
 
 @media (min-width: 900px) {
-  .split,
-  .cards {
+  .split {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-6);
   }
@@ -1303,17 +1487,13 @@ progress::-moz-progress-bar {
     gap: var(--space-6);
   }
 
-  .catalog > .segmented {
+  .catalog > :is(label, .segmented) {
     grid-column: 1 / -1;
   }
 
   .muscle-filter {
     position: sticky;
     top: var(--space-4);
-  }
-
-  .catalog > .cards {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   }
 
   .top {
@@ -1326,7 +1506,7 @@ progress::-moz-progress-bar {
     height: 280px;
   }
 
-  .cards .pictures img {
+  .catalog .pictures img {
     height: 220px;
   }
 
@@ -1334,5 +1514,87 @@ progress::-moz-progress-bar {
   .day .info > .card {
     right: 100%;
     left: auto;
+  }
+}
+
+/* На невысоком телефоне рисунок меньше, иначе «Записать» уходит под вкладки */
+@media (max-width: 639px) and (max-height: 740px) {
+  .workout .pictures img {
+    height: 96px;
+  }
+}
+
+/* Телефон боком: высота нужнее закреплённой шапки */
+@media (max-height: 480px) {
+  header,
+  .toolbar {
+    position: static;
+  }
+
+  :root {
+    scroll-padding-top: var(--space-4);
+  }
+
+  main {
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .pictures img {
+    height: 140px;
+  }
+
+  .workout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .workout > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  /* «Записать» остаётся в строке с весом и повторениями */
+  .workout .set-form {
+    flex-wrap: nowrap;
+  }
+
+  .info > .card {
+    max-height: calc(100dvh - 140px);
+    overflow-y: auto;
+  }
+}
+
+/* Вкладки переезжают в шапку вместо названия, иначе между ними не остаётся места */
+@media (max-height: 480px) and (max-width: 639px) {
+  :root {
+    --nav-height: 0px;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  header {
+    padding: 0 var(--space-4);
+  }
+
+  nav {
+    position: static;
+    flex: 1;
+    height: 44px;
+    border: 0;
+    background: none;
+  }
+
+  nav a {
+    flex-direction: row;
+    gap: var(--space-1);
+  }
+
+  nav a svg {
+    padding: 2px var(--space-1);
   }
 }

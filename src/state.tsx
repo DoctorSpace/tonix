@@ -27,6 +27,9 @@ export interface WorkoutSet {
   completedAt: string;
   /** Упражнения суперсета через «+»: план потом могут поменять, а в отчёте он останется */
   superset?: string;
+  updatedAt?: string;
+  /** Удалённый подход остаётся в данных, иначе он вернулся бы с Google Drive */
+  removed?: boolean;
 }
 
 export interface Habit {
@@ -67,6 +70,7 @@ export interface AppState {
 
 type Action =
   | { type: 'addSet'; set: WorkoutSet }
+  | { type: 'updateSet'; id: string; changes: Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'removed'>> }
   | { type: 'completeHabit'; id: string; day: string }
   | { type: 'setSchedule'; id: string; schedule: number[]; day: string }
   | { type: 'addHabit'; id: string; workout?: WorkoutPreset }
@@ -142,6 +146,13 @@ function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'addSet':
       return { ...state, sets: [...state.sets, action.set] };
+    case 'updateSet':
+      return {
+        ...state,
+        sets: state.sets.map((set) =>
+          set.id === action.id ? { ...set, ...action.changes, updatedAt } : set,
+        ),
+      };
     case 'completeHabit': {
       const streak = streakAfterWorkout(state.habits, action.day);
       return {
@@ -237,6 +248,8 @@ function reducer(state: AppState, action: Action): AppState {
 interface AppContextValue {
   state: AppState;
   dispatch: Dispatch<Action>;
+  /** Без удалённых подходов */
+  sets: WorkoutSet[];
   /** Встроенные и свои, включая удалённые */
   exercises: Exercise[];
   exerciseById: Map<string, Exercise>;
@@ -271,8 +284,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
     return { exercises, exerciseById };
   }, [state.exercises]);
+  const sets = useMemo(() => state.sets.filter(({ removed }) => !removed), [state.sets]);
   return (
-    <AppContext.Provider value={{ state, dispatch, ...catalog, saveFailed, drive }}>
+    <AppContext.Provider value={{ state, dispatch, sets, ...catalog, saveFailed, drive }}>
       {children}
     </AppContext.Provider>
   );

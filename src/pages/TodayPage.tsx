@@ -8,7 +8,8 @@ import { habitSets, isDone } from '../lib/volume';
 import { useApp } from '../state';
 
 export function TodayPage() {
-  const { habits: allHabits, sets } = useApp().state;
+  const { state, sets } = useApp();
+  const allHabits = state.habits;
   const habits = allHabits.filter((habit) => !habit.removed);
   const today = dayKey();
   const todaySets = sets.filter((set) => isDone(set) && dayKey(set.completedAt) === today);

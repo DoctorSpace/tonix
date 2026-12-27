@@ -41,10 +41,11 @@ export function SettingsPage() {
         </p>
         <ConfirmButton
           label="Стереть дневник"
-          className="button secondary"
+          className="button secondary danger"
           title="Стереть дневник?"
           confirmLabel="Стереть"
           cancelLabel="Отмена"
+          danger
           onConfirm={() => dispatch({ type: 'reset' })}
         >
           Удалятся все подходы, свои тренировки и упражнения, гантели и гиря

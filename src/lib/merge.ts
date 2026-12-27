@@ -58,7 +58,7 @@ export function mergeState(local: SyncedState, remote: SyncedState): SyncedState
     exercises: union(kept(remote.exercises), kept(local.exercises), (theirs, own) =>
       theirs.removed ? theirs : own,
     ),
-    sets: union(keptSets(remote), keptSets(local), (theirs) => theirs).sort(
+    sets: union(keptSets(remote), keptSets(local), newer).sort(
       (a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt),
     ),
   };

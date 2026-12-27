@@ -43,7 +43,7 @@
 
 .caption {
   fill: var(--muted);
-  font: 18px var(--font);
+  font: 22px var(--font);
   text-anchor: middle;
 }
 

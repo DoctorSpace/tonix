@@ -8,6 +8,7 @@ import { ExerciseFilter } from '../components/ExerciseFilter';
 import { ExerciseThumb } from '../components/ExerciseImage';
 import { Icon } from '../components/icons';
 import { RemoveExercise } from '../components/RemoveExercise';
+import { Segmented } from '../components/Segmented';
 import { targetOf, type Exercise, type Target } from '../data/exercises';
 import { muscleNames, type MuscleGroup } from '../data/muscleMap';
 import { dayKey } from '../lib/date';
@@ -81,15 +82,7 @@ export function PlanPage() {
       setBlocks(superset ? blocks.with(blockIndex, move(block, from, to)) : move(blocks, from, to));
     return (
       <li key={exerciseId} data-index={index}>
-        <div>
-          <ExerciseThumb exercise={exercise} />
-          <MoveButtons
-            name={exercise.name}
-            index={index}
-            count={superset ? block.length : blocks.length}
-            onMove={reorder}
-          />
-        </div>
+        <ExerciseThumb exercise={exercise} />
         <div className="grow">
           <p>{exercise.name}</p>
           <div className="fields">
@@ -124,19 +117,23 @@ export function PlanPage() {
             }
           />
         ) : (
-          <div>
-            <button
-              className="icon-button"
-              aria-label={`Убрать из тренировки: ${exercise.name}`}
-              onClick={() =>
-                setBlocks(blocks.map((ids) => ids.filter((item) => item !== exerciseId)))
-              }
-            >
-              <Icon name="remove" />
-            </button>
-            {(superset ? block : blocks).length > 1 && <DragHandle onMove={reorder} />}
-          </div>
+          <button
+            className="icon-button"
+            aria-label={`Убрать из тренировки: ${exercise.name}`}
+            onClick={() =>
+              setBlocks(blocks.map((ids) => ids.filter((item) => item !== exerciseId)))
+            }
+          >
+            <Icon name="remove" />
+          </button>
         )}
+        <OrderTools
+          name={exercise.name}
+          index={index}
+          count={superset ? block.length : blocks.length}
+          draggable={!picking}
+          onMove={reorder}
+        />
       </li>
     );
   };
@@ -147,10 +144,11 @@ export function PlanPage() {
         <h1>Своя тренировка</h1>
         <ConfirmButton
           label="Удалить тренировку"
-          className="button secondary compact"
+          className="button secondary danger compact"
           title="Удалить тренировку?"
           confirmLabel="Удалить"
           cancelLabel="Отмена"
+          danger
           onConfirm={() => dispatch({ type: 'removeHabit', id, day: dayKey() })}
         >
           «{habit.title}» исчезнет из плана, вернуть её не получится. Записанные подходы останутся в
@@ -213,15 +211,6 @@ export function PlanPage() {
                   <li key={ids.toSorted().join('+')} className="superset" data-index={index}>
                     <div className="between">
                       <h3 className="grow">Суперсет</h3>
-                      <MoveButtons
-                        name="суперсет"
-                        index={index}
-                        count={blocks.length}
-                        onMove={(from, to) => setBlocks(move(blocks, from, to))}
-                      />
-                      {!picking && blocks.length > 1 && (
-                        <DragHandle onMove={(from, to) => setBlocks(move(blocks, from, to))} />
-                      )}
                       <button
                         type="button"
                         className="button secondary compact"
@@ -232,6 +221,13 @@ export function PlanPage() {
                         Разделить
                       </button>
                     </div>
+                    <OrderTools
+                      name="суперсет"
+                      index={index}
+                      count={blocks.length}
+                      draggable={!picking}
+                      onMove={(from, to) => setBlocks(move(blocks, from, to))}
+                    />
                     {first && (
                       <CountSelect
                         label="Подходы суперсета"
@@ -289,14 +285,16 @@ export function PlanPage() {
   );
 }
 
-interface MoveButtonsProps {
+interface OrderToolsProps {
   name: string;
   index: number;
   count: number;
+  draggable: boolean;
   onMove: (from: number, to: number) => void;
 }
 
-function MoveButtons({ name, index, count, onMove }: MoveButtonsProps) {
+function OrderTools({ name, index, count, draggable, onMove }: OrderToolsProps) {
+  if (count === 1) return null;
   const button = (step: -1 | 1, label: string) => (
     <button
       type="button"
@@ -314,9 +312,10 @@ function MoveButtons({ name, index, count, onMove }: MoveButtonsProps) {
     </button>
   );
   return (
-    <div className="move">
+    <div className="tools">
       {button(-1, 'Выше')}
       {button(1, 'Ниже')}
+      {draggable && <DragHandle onMove={onMove} />}
     </div>
   );
 }
@@ -366,6 +365,7 @@ function CustomExerciseForm({ onAdd }: { onAdd: (id: string) => void }) {
   const own = state.exercises.filter((exercise) => !exercise.removed);
   const [name, setName] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup>('chest');
+  const [equipment, setEquipment] = useState<Exercise['equipment']>('dumbbell');
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -377,7 +377,7 @@ function CustomExerciseForm({ onAdd }: { onAdd: (id: string) => void }) {
         id,
         name: name.trim(),
         muscleGroups: [muscle],
-        equipment: 'dumbbell',
+        equipment,
         defaultSets: 3,
         defaultReps: 10,
         description: '',
@@ -405,6 +405,16 @@ function CustomExerciseForm({ onAdd }: { onAdd: (id: string) => void }) {
           ))}
         </select>
       </label>
+      <Segmented
+        legend="С чем делать"
+        options={[
+          ['dumbbell', 'Гантели'],
+          ['kettlebell', 'Гиря'],
+          ['bodyweight', 'Без веса'],
+        ]}
+        value={equipment}
+        onChange={setEquipment}
+      />
       <button className="button secondary">Создать и добавить</button>
       {own.length > 0 && (
         <div>
@@ -419,7 +429,7 @@ function CustomExerciseForm({ onAdd }: { onAdd: (id: string) => void }) {
                 <RemoveExercise
                   exercise={exercise}
                   label="Удалить"
-                  className="button secondary compact"
+                  className="button secondary danger compact"
                 />
               </li>
             ))}

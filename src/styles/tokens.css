@@ -23,6 +23,7 @@
   --text: #14231e;
   --accent: #0d6e58;
   --on-accent: #fff;
+  --danger: #b3261e;
 }
 
 [data-theme='dark'] {
@@ -32,6 +33,7 @@
   --text: #e8f0ec;
   --accent: #5fd0ad;
   --on-accent: #0c1613;
+  --danger: #ff9c92;
 }
 
 /* Главное на экране: своя палитра, одинаковая в обеих темах */

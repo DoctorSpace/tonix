@@ -3,6 +3,8 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { BodyMap } from '../components/BodyMap';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { ExerciseImage } from '../components/ExerciseImage';
+import { Icon } from '../components/icons';
+import { KeepAwake } from '../components/KeepAwake';
 import { RestTimer } from '../components/RestTimer';
 import { SetForm } from '../components/SetForm';
 import { StreakDots } from '../components/StreakDots';
@@ -10,13 +12,14 @@ import { Totals } from '../components/Totals';
 import { targetOf } from '../data/exercises';
 import { currentStreak, dayKey } from '../lib/date';
 import { blocksOf, nextInPlan } from '../lib/plan';
-import { habitSets, isDone, muscleLoad } from '../lib/volume';
+import { prepareSignal } from '../lib/signal';
+import { formatWeight, habitSets, isDone, muscleLoad } from '../lib/volume';
 import { useApp } from '../state';
 
 const DOUBLE_TAP_MS = 700;
 
 export function WorkoutPage() {
-  const { state, dispatch, exerciseById } = useApp();
+  const { state, dispatch, sets: allSets, exerciseById } = useApp();
   const { habitId } = useParams();
   const [resumed, setResumed] = useState(false);
   const habit = state.habits.find(({ id, removed }) => id === habitId && !removed);
@@ -34,7 +37,7 @@ export function WorkoutPage() {
 
   // shortcut: тренировка через полночь начнётся с первого подхода, понадобится — хранить начало тренировки
   const today = dayKey();
-  const sets = habitSets(habit, state.sets, today);
+  const sets = habitSets(habit, allSets, today);
   const plan = habit.exerciseIds.flatMap((id) => {
     const exercise = exerciseById.get(id);
     if (!exercise) return [];
@@ -50,6 +53,7 @@ export function WorkoutPage() {
   const current = nextInPlan(blocks);
   const completed = habit.lastCompleted === today;
   const lastDone = sets.findLast(isDone);
+  const lastSet = sets.at(-1);
 
   if (!current && sets.length === 0) return <Navigate to={`/plan/${habit.id}`} replace />;
 
@@ -57,6 +61,27 @@ export function WorkoutPage() {
     dispatch({ type: 'completeHabit', id: habit.id, day: today });
     setResumed(false);
   };
+
+  const undo = lastSet && (
+    <div className="between undo-last">
+      <p className="muted numeric" role="status">
+        {isDone(lastSet) ? 'Записано' : 'Пропущено'}:{' '}
+        {exerciseById.get(lastSet.exerciseId)?.name ?? 'упражнение'}
+        {isDone(lastSet) &&
+          `, ${lastSet.weightKg > 0 ? `${formatWeight(lastSet.weightKg)} ` : ''}× ${lastSet.reps}`}
+      </p>
+      <button
+        type="button"
+        className="button secondary compact"
+        onClick={() => {
+          dispatch({ type: 'updateSet', id: lastSet.id, changes: { removed: true } });
+          setResumed(true);
+        }}
+      >
+        Отменить
+      </button>
+    </div>
+  );
 
   // Одни пропуски не засчитывают день и не продлевают серию
   if (!current && !lastDone) {
@@ -66,6 +91,7 @@ export function WorkoutPage() {
           <h1>Все подходы пропущены</h1>
           <p className="muted">{habit.title}: день не засчитан.</p>
         </div>
+        {undo}
         <Link className="button" to="/">
           Вернуться к сегодня
         </Link>
@@ -82,6 +108,7 @@ export function WorkoutPage() {
           <p className="muted">{habit.title}</p>
         </div>
         <Totals sets={sets} />
+        {undo}
         <button className="button" onClick={finish}>
           Закончить тренировку
         </button>
@@ -89,7 +116,8 @@ export function WorkoutPage() {
     );
   }
 
-  if (!current || (completed && !resumed)) {
+  // Подходы могли удалить в отчёте уже после завершения
+  if (!current || (completed && !resumed && lastDone)) {
     return (
       <>
         <div>
@@ -102,6 +130,7 @@ export function WorkoutPage() {
               <Totals sets={sets} />
               <StreakDots streak={currentStreak(state.habits, today)} />
             </section>
+            {undo}
             <Link className="button" to="/report">
               Открыть отчёт
             </Link>
@@ -124,12 +153,12 @@ export function WorkoutPage() {
   const superset = block.length > 1;
   // Отдых начинается после круга, внутри него упражнения идут подряд
   const midRound = block.some((item) => item.done > current.done);
-  const lastSet = sets.at(-1);
-  const lastWeight = state.sets.findLast(
+  const lastWeight = allSets.findLast(
     (set) => set.exerciseId === exercise.id && isDone(set),
   )?.weightKg;
 
   const record = (weightKg: number, reps: number) => {
+    prepareSignal();
     const now = new Date();
     // Двойное касание не должно записать два подхода
     if (lastSet && now.getTime() - Date.parse(lastSet.completedAt) < DOUBLE_TAP_MS) return;
@@ -151,6 +180,7 @@ export function WorkoutPage() {
 
   return (
     <>
+      <KeepAwake />
       <div className="between">
         <div className="grow">
           <p className="muted numeric">
@@ -184,8 +214,22 @@ export function WorkoutPage() {
           </p>
         )}
       </div>
-      <div className="split">
-        <ExerciseImage exercise={exercise} />
+      <div className="split workout">
+        {!exercise.custom && (
+          <div className="stack">
+            <ExerciseImage exercise={exercise} />
+            <div className="curtain">
+              {/* На телефоне закрыто, чтобы «Записать» оставалась на экране */}
+              <details open={matchMedia('(min-width: 900px)').matches}>
+                <summary>
+                  Как выполнять
+                  <Icon name="down" />
+                </summary>
+                <p className="preset">{exercise.description}</p>
+              </details>
+            </div>
+          </div>
+        )}
         <div className="stack">
           <SetForm
             key={exercise.id}
@@ -197,6 +241,7 @@ export function WorkoutPage() {
           <button type="button" className="button secondary" onClick={() => record(0, 0)}>
             Пропустить подход
           </button>
+          {undo}
           {lastDone && !midRound && <RestTimer since={lastDone.completedAt} />}
         </div>
       </div>
